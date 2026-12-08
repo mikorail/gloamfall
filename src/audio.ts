@@ -1,3 +1,4 @@
+import type { Surface } from './feel';
 // Procedural WebAudio sfx, dungeon ambience, and generative music. No assets.
 const KEY = 'gloamfall.prefs';
 export const prefs = {
@@ -413,7 +414,6 @@ const sfx: Record<string, () => void> = {
 	stairs: () => {
 		for (let i = 0; i < 5; i++) noise(0.06, 0.25, 500, 1, 'lowpass', undefined, i * 0.14);
 	},
-	step: () => noise(0.07, 0.1 + Math.random() * 0.05, 250 + Math.random() * 120, 1, 'lowpass'),
 	drip: () => tone(1500 + Math.random() * 900, 0.12, 'sine', 0.05, 600),
 	levelup: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, 'triangle', 0.2, undefined, i * 0.1)),
 	skillup: () => {
@@ -430,6 +430,27 @@ const sfx: Record<string, () => void> = {
 
 export const audio = {
 	init,
+	/** a footfall by what is underfoot; walls overhead give it back */
+	footstep(on: Surface, echo: boolean) {
+		if (!ctx) return;
+		const play = (gain: number, delay: number) => {
+			const v = 1 + Math.random() * 0.25;
+			if (on === 'water') noise(0.18, 0.16 * gain, 900 * v, 0.8, 'bandpass', 300, delay);
+			else if (on === 'grass') noise(0.09, 0.07 * gain, 2600 * v, 0.7, 'bandpass', 1400, delay);
+			else if (on === 'sand') noise(0.12, 0.09 * gain, 700 * v, 0.6, 'lowpass', 250, delay);
+			else if (on === 'ice') noise(0.05, 0.1 * gain, 3800 * v, 3, 'bandpass', 2200, delay);
+			else if (on === 'soft') noise(0.06, 0.035 * gain, 180 * v, 1, 'lowpass', undefined, delay);
+			else if (on === 'wood') {
+				noise(0.05, 0.11 * gain, 420 * v, 4, 'bandpass', undefined, delay);
+				tone(110 * v, 0.07, 'sine', 0.07 * gain, 70, delay);
+			} else noise(0.07, 0.12 * gain, 280 * v, 1, 'lowpass', undefined, delay);
+		};
+		play(1, 0);
+		if (echo) {
+			play(0.35, 0.12);
+			play(0.14, 0.25);
+		}
+	},
 	sfx(name: string) {
 		if (!ctx) return;
 		sfx[name]?.();

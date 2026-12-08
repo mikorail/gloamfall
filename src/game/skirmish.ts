@@ -1,6 +1,7 @@
 // Fights beyond the exchange of blows: roles in a band, foes at each other's throats, traps,
 // bombs and snares, and the turns a boss fight takes.
 import { audio } from '../audio';
+import { FALL_TIME, LUNGE_TIME } from '../feel';
 import { bossPhase, feuds } from '../battle';
 import { MONSTERS, POOLS } from '../monsters';
 import { S } from '../state';
@@ -32,6 +33,7 @@ export const skirmishMethods = {
 			if (d < 3.2) this.shift(m, this.px, this.pz, -m.speed * 0.8 * dt);
 			if (m.cd <= 0 && d > 1.2) {
 				m.cd = 2.4;
+				m.lungeT = LUNGE_TIME;
 				const y = m.y + m.size * 0.6;
 				const v = 8 / Math.hypot(d, this.py + 0.4 - y);
 				const sprite = this.view.sprite('frostbolt', 0.18);
@@ -65,7 +67,7 @@ export const skirmishMethods = {
 		if (m.hp > 0) return;
 		const i = this.monsters.indexOf(m);
 		if (i >= 0) this.monsters.splice(i, 1);
-		this.dying.push({ sprite: m.sprite, life: 0.45, size: m.size });
+		this.dying.push({ sprite: m.sprite, life: FALL_TIME, size: m.size });
 		if (Math.hypot(m.x - this.px, m.z - this.pz) < 9) ui.log(`The ${m.name.replace(/^The /, '')} falls without your help.`, 'info');
 	},
 

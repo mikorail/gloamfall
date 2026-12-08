@@ -1,3 +1,5 @@
+import { prefs } from '../audio';
+import { STILL, LUNGE_TIME, gait, lunge } from '../feel';
 import { approachAngle, callsHelp, flees } from '../tactics';
 import { tryPacify } from '../combat';
 import { ecoDiet } from '../living_world';
@@ -155,6 +157,7 @@ export const monstersMethods = {
 				m.y = this.elevAt(m.x, m.z) + swoop;
 			} else if (!busy && !running && m.chasing && m.cd <= 0 && Math.abs(m.y - this.py) < 1.8) {
 				m.cd = m.boss ? 1.4 : 1.1;
+				m.lungeT = LUNGE_TIME;
 				this.hitPlayer(m);
 			}
 			for (const o of this.monsters) {
@@ -176,9 +179,16 @@ export const monstersMethods = {
 			const sq = m.pulse > 0 ? 1 + m.pulse * 1.2 : 1;
 			// a lamed creature stands low and limps; a broken arm leaves it lopsided
 			const low = m.maimed?.includes('leg') ? 0.8 : 1;
-			m.sprite.material.rotation = (m.maimed?.includes('arm') ? 0.16 : 0) + (low < 1 && m.chasing ? Math.sin(m.phase) * 0.1 : 0);
-			m.sprite.scale.set(m.size * m.girth.wide * (2 - sq), m.size * m.girth.tall * sq * low, 1);
-			m.sprite.position.set(m.x, m.y + (m.size * sq * low) / 2 + Math.sin(m.phase) * 0.012, m.z);
+			const moved = !!m.last && Math.hypot(m.x - m.last.x, m.z - m.last.z) > dt * 0.2;
+			(m.last ??= { x: 0, z: 0 }).x = m.x;
+			m.last.z = m.z;
+			const pose = m.flyH > 0 || prefs.reducedMotion ? STILL : gait(m.phase, moved);
+			m.lungeT = Math.max(0, (m.lungeT ?? 0) - dt);
+			const reach = lunge(m.lungeT) * 0.28;
+			const away = d || 1;
+			m.sprite.material.rotation = pose.rot + (m.maimed?.includes('arm') ? 0.16 : 0) + (low < 1 && m.chasing ? Math.sin(m.phase) * 0.1 : 0);
+			m.sprite.scale.set(m.size * m.girth.wide * (2 - sq) * pose.sx, m.size * m.girth.tall * sq * low * pose.sy, 1);
+			m.sprite.position.set(m.x + ((this.px - m.x) / away) * reach, m.y + (m.size * sq * low) / 2 + pose.dy * m.size, m.z + ((this.pz - m.z) / away) * reach);
 			if (m.flash > 0) m.sprite.material.color.setRGB(1, 0.35, 0.35);
 			else m.sprite.material.color.setScalar(this.shade(d));
 		}

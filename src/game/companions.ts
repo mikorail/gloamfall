@@ -1,3 +1,5 @@
+import { STILL, gait } from '../feel';
+import { prefs } from '../audio';
 import { boost } from '../skilltree';
 import { petDamage, petGains } from '../pets';
 import { tameMonster } from '../lifesim';
@@ -127,7 +129,13 @@ export const companionsMethods = {
 				}
 			}
 			ca.y = this.elevAt(ca.x, ca.z);
-			ca.sprite.position.set(ca.x, ca.y + (pet ? pet.scale / 2 : 0.42), ca.z);
+			const moved = !!ca.last && Math.hypot(ca.x - ca.last.x, ca.z - ca.last.z) > dt * 0.2;
+			(ca.last ??= { x: 0, z: 0 }).x = ca.x;
+			ca.last.z = ca.z;
+			ca.phase = (ca.phase ?? 0) + dt * 6;
+			const pose = prefs.reducedMotion ? STILL : gait(ca.phase, moved);
+			ca.sprite.material.rotation = pose.rot;
+			ca.sprite.position.set(ca.x, ca.y + (pet ? pet.scale / 2 : 0.42) + pose.dy * 0.8, ca.z);
 			ca.sprite.material.color.setScalar(this.shade(Math.hypot(this.px - ca.x, this.pz - ca.z)));
 		}
 	},

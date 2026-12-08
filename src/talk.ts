@@ -1,4 +1,5 @@
 import { localGuild } from './guilds';
+import { headBox } from './feel';
 import { comrades } from './banter';
 import { audio } from './audio';
 import { festivalDish } from './cooking';
@@ -52,6 +53,26 @@ function localHistory(): string[] {
 	return [...here.reverse(), ...realm.reverse()].map((e) => `In year ${e.y}: ${e.text}`);
 }
 
+/** a close view of whoever is speaking, cut from their own drawing */
+function portrait(npc: Npc): HTMLCanvasElement | null {
+	const img = (npc.sprite?.material.map?.image ?? npc.face) as (CanvasImageSource & { width: number; height: number }) | undefined;
+	if (!img?.width) return null;
+	const whole = document.createElement('canvas');
+	whole.width = img.width;
+	whole.height = img.height;
+	const g = whole.getContext('2d', { willReadFrequently: true })!;
+	g.drawImage(img, 0, 0);
+	const rgba = g.getImageData(0, 0, img.width, img.height).data;
+	const alpha = new Uint8Array(img.width * img.height);
+	for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[i * 4 + 3];
+	const box = headBox(alpha, img.width, img.height);
+	const face = document.createElement('canvas');
+	face.className = 'portrait';
+	face.width = face.height = box.size;
+	face.getContext('2d')!.drawImage(whole, box.x, box.y, box.size, box.size, 0, 0, box.size, box.size);
+	return face;
+}
+
 export function openTalkHub(npc: Npc, cb: TalkCallbacks) {
 	if (npc.role === 'guard' && S.society.bounty > 0 && !S.worldSim.disguised) {
 		cb.arrestDialog();
@@ -64,6 +85,7 @@ export function openTalkHub(npc: Npc, cb: TalkCallbacks) {
 	const skin = GENRE_SKINS[S.worldSim.genre];
 	const feastKey = cal.feast ? `${S.settlementId}:${cal.feast.name}:${cal.year}` : '';
 
+	const face = portrait(npc);
 	let line = greet(npc);
 	const roots = rootTopics(npc);
 	let followUps: Topic[] = [];
@@ -363,7 +385,7 @@ export function openTalkHub(npc: Npc, cb: TalkCallbacks) {
 		const subtitle = npc.person ? `${npc.person.title} · Renown ${npc.person.renown} · Att ${mem.attitude}` : `${ROLE_LABEL[npc.role]} · Att ${mem.attitude}`;
 		b.append(
 			h('h2', null, `${npc.name} — ${subtitle}`),
-			h('p', { style: 'font-style:italic;min-height:2.4em' }, `“${line}”`),
+			h('div', { class: 'speaker' }, face ?? '', h('p', null, `“${line}”`)),
 			voiceNote ? h('div', { class: 'gold', style: 'font-size:13px;margin-bottom:6px' }, voiceNote) : '',
 			talkRow,
 			followRow,

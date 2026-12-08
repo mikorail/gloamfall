@@ -380,14 +380,14 @@ Some items may extend systems listed as done earlier; check what exists before b
 - [ ] Legendary beasts that raid towns
 
 ### 65. Feel & Presentation
-- [ ] Animated sprites: walk, attack, die
-- [ ] Directional sprites: front, side, back
-- [ ] Shadows (real or blob)
-- [ ] Footsteps by surface, indoor echo
+- [x] Animated sprites: walk, attack, die (moved in code: rocking gait, lunge, topple; no drawn frames)
+- [ ] Directional sprites: front, side, back (needs art sheets)
+- [x] Shadows (blob)
+- [x] Footsteps by surface, indoor echo
 - [ ] 3D weapon and hand models
-- [ ] Water movement and reflections
-- [ ] Particles: smoke, leaves, sparks
-- [ ] Dialogue portraits
+- [x] Water movement and reflections (done earlier, `water.ts`)
+- [x] Particles: smoke, leaves, sparks (and embers)
+- [x] Dialogue portraits (cut from each speaker's own drawing)
 
 ### 66. Quality of Life II
 - [x] Rotating autosaves

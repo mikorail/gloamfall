@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { prefs } from './audio';
 import type { GenreId } from './limbs';
 import { GENRE_CROWD_SPRITES } from './nms_gen';
 import { folkKey, townCulture } from './folk';
@@ -209,7 +210,8 @@ export class CrowdSystem {
 			const im = this.meshes[p.arch];
 			const slot = idxByArch[p.arch]++;
 			const ground = map.elev?.[Math.floor(p.z) * w + Math.floor(p.x)] ?? 0;
-			this.dummyPos.set(p.x, ground + p.scale * 0.5, p.z);
+			const bob = p.wait > 0 || prefs.reducedMotion ? 0 : Math.abs(Math.sin(performance.now() * 0.009 + p.seed)) * 0.035;
+			this.dummyPos.set(p.x, ground + p.scale * 0.5 + bob, p.z);
 			this.dummyScale.set(p.scale, p.scale, 1);
 			this.dummyMat.compose(this.dummyPos, this.dummyQuat, this.dummyScale);
 			im.setMatrixAt(slot, this.dummyMat);
@@ -232,7 +234,7 @@ export class CrowdSystem {
 	}
 
 	/** Find nearest crowd citizen in front of the player so anyone in the crowd is talkable */
-	findNearest(px: number, pz: number, yaw: number, hour: number, shelter: boolean): { name: string; role: NpcRole; id: string; x: number; z: number } | null {
+	findNearest(px: number, pz: number, yaw: number, hour: number, shelter: boolean): { name: string; role: NpcRole; id: string; x: number; z: number; face?: CanvasImageSource } | null {
 		const fx = -Math.sin(yaw);
 		const fz = -Math.cos(yaw);
 		const isLateNight = hour < 5 || hour >= 23;
@@ -252,6 +254,6 @@ export class CrowdSystem {
 		const fn = FIRST[best.seed % FIRST.length];
 		const ln = LAST[(best.seed >>> 4) % LAST.length];
 		const role: NpcRole = best.arch === this.guardArch ? 'guard' : best.arch === 2 || best.seed % 9 === 0 ? 'patron' : 'villager';
-		return { name: localName(`${fn} ${ln}`), role, id: `crowd:${best.seed}`, x: best.x, z: best.z };
+		return { name: localName(`${fn} ${ln}`), role, id: `crowd:${best.seed}`, x: best.x, z: best.z, face: this.mats[best.arch].map?.image as CanvasImageSource | undefined };
 	}
 }

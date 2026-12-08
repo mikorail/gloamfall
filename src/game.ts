@@ -50,6 +50,8 @@ import { Perf } from './perf';
 import { guidanceMethods } from './game/guidance';
 import { delvingMethods } from './game/delving';
 import { skirmishMethods } from './game/skirmish';
+import { presenceMethods } from './game/presence';
+import { surfaceOf } from './feel';
 import { boatingMethods } from './game/boating';
 import { homesteadMethods } from './game/homestead';
 import { beastlifeMethods } from './game/beastlife';
@@ -90,14 +92,14 @@ export class Game {
 	projs: Proj[] = [];
 	fx: Fx[] = [];
 	npcs: Npc[] = [];
-	compActors: { id: string; sprite: THREE.Sprite; x: number; y: number; z: number; cd: number }[] = [];
+	compActors: { id: string; sprite: THREE.Sprite; x: number; y: number; z: number; cd: number; phase?: number; last?: { x: number; z: number } }[] = [];
 	curWeather: WeatherInfo = WEATHER.clear;
 	doorHp = new Map<number, number>();
 	buffs: ActiveBuff[] = [];
 	inside: InteriorType | null = null;
 	insideKey = '';
 	wildReturn: { kind: 'settlement' | 'dungeon'; id: string } | null = null;
-	dying: { sprite: THREE.Sprite; life: number; size: number }[] = [];
+	dying: { sprite: THREE.Sprite; life: number; size: number; at?: { y: number; side: number } }[] = [];
 	stepAcc = 0;
 	dripT = 4;
 	hazardT = 0;
@@ -415,6 +417,7 @@ export class Game {
 		this.chests = [];
 		this.projs = [];
 		this.snares.clear();
+		this.view.fx3d.clear();
 		if (this.captive) this.view.removeSprite(this.captive.sprite);
 		this.captive = null;
 		this.fx = [];
@@ -545,6 +548,7 @@ export class Game {
 	runes = 0;
 	/** tiles holding snares of the player's setting */
 	snares = new Set<number>();
+	speckT = 0;
 	captive: { x: number; z: number; sprite: THREE.Sprite } | null = null;
 	/** plates with a load left on them */
 	laden = new Set<number>();
@@ -677,7 +681,7 @@ export class Game {
 			this.stepAcc += bs;
 			if (this.stepAcc > Math.PI && this.grounded) {
 				this.stepAcc -= Math.PI;
-				audio.sfx('step');
+				audio.footstep(surfaceOf(under, !!this.inside), !!this.inside || this.map.kind === 'dungeon');
 				if (running && Math.random() < 0.07) this.grantSkill('athletics', 1);
 				if (under === T.WATER && Math.random() < 0.12) this.grantSkill('swimming', 1);
 			}
@@ -853,16 +857,7 @@ export class Game {
 				this.fx.splice(this.fx.indexOf(f), 1);
 			}
 		}
-		for (const d of this.dying.slice()) {
-			d.life -= dt;
-			const k3 = Math.max(0, d.life / 0.45);
-			d.sprite.scale.set(d.size * (0.6 + 0.4 * k3), d.size * k3, 1);
-			d.sprite.material.opacity = k3;
-			if (d.life <= 0) {
-				this.view.removeSprite(d.sprite);
-				this.dying.splice(this.dying.indexOf(d), 1);
-			}
-		}
+		this.tickPresence(dt);
 		if (this.map.kind === 'dungeon') {
 			this.dripT -= dt;
 			if (this.dripT <= 0) {
@@ -897,6 +892,7 @@ type Rites = typeof ritesMethods;
 type Guidance = typeof guidanceMethods;
 type Delving = typeof delvingMethods;
 type Skirmish = typeof skirmishMethods;
+type Presence = typeof presenceMethods;
 type Boating = typeof boatingMethods;
 type Homestead = typeof homesteadMethods;
 type Beastlife = typeof beastlifeMethods;
@@ -914,5 +910,5 @@ type Interaction = typeof interactionMethods;
 type Input = typeof inputMethods;
 type Hubs = typeof hubsMethods;
 type Automap = typeof automapMethods;
-export interface Game extends Skirmish, Guidance, Delving, Boating, Homestead, Beastlife, Warfront, Tracks, Rites, Areas, Townlife, Wilds, Social, Companions, Combat, Monsters, Interaction, Input, Hubs, Automap, Streaming {}
-Object.assign(Game.prototype, skirmishMethods, guidanceMethods, delvingMethods, boatingMethods, homesteadMethods, beastlifeMethods, warfrontMethods, tracksMethods, ritesMethods, areasMethods, townlifeMethods, wildsMethods, socialMethods, companionsMethods, combatMethods, monstersMethods, interactionMethods, inputMethods, hubsMethods, automapMethods, streamingMethods);
+export interface Game extends Presence, Skirmish, Guidance, Delving, Boating, Homestead, Beastlife, Warfront, Tracks, Rites, Areas, Townlife, Wilds, Social, Companions, Combat, Monsters, Interaction, Input, Hubs, Automap, Streaming {}
+Object.assign(Game.prototype, presenceMethods, skirmishMethods, guidanceMethods, delvingMethods, boatingMethods, homesteadMethods, beastlifeMethods, warfrontMethods, tracksMethods, ritesMethods, areasMethods, townlifeMethods, wildsMethods, socialMethods, companionsMethods, combatMethods, monstersMethods, interactionMethods, inputMethods, hubsMethods, automapMethods, streamingMethods);

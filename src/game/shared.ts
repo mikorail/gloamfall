@@ -54,6 +54,9 @@ export interface Monster {
 	turn?: number;
 	/** the way a breath was aimed when it was drawn */
 	aim?: number;
+	/** where it stood last frame, and what is left of a blow in motion */
+	last?: { x: number; z: number };
+	lungeT?: number;
 	/** seconds before a trap can catch it again */
 	trapped?: number;
 }

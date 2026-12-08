@@ -24,6 +24,7 @@ import { RNG, hash } from '../rng';
 import { deathScreen, drink } from '../screens';
 import { ROLE_STATS, ROLE_TITLE, afterburn, guarded, mountedBonus, moveOf, ransomFor, roleOf, yields } from '../battle';
 import { dailyPrize, today } from '../lairs';
+import { FALL_TIME } from '../feel';
 import { weaponSkill } from '../skills';
 import {
 applyRallyRegain,dropBloodstainOnDeath,
@@ -607,11 +608,12 @@ export const combatMethods = {
 
 	hurtMonster(this: Game, m: Monster, dmg: number): void {
 		m.hp -= dmg;
+		// bone chips, spirit leaks, splinters or blood, as suits the creature
+		const gore = /skeleton|lich/.test(m.type) ? '6c6450' : /wraith|void|cosmic/.test(m.type) ? '50e0ff' : /mimic|gargoyle|golem|construct|cyber|steam/.test(m.type) ? '2c1c10' : /spider|slime|bio/.test(m.type) ? '70d830' : 'b01818';
+		this.view.fx3d.emit('spark', m.x, m.y + m.size * 0.55, m.z, parseInt(gore, 16), Math.min(14, 4 + (dmg >> 2)));
 		const stage = m.hp <= 0 ? 0 : m.hp < m.maxHp * 0.34 ? 2 : m.hp < m.maxHp * 0.7 ? 1 : 0;
 		if (stage > m.wounds) {
 			m.wounds = stage;
-			// bone chips, spirit leaks, splinters or blood, as suits the creature
-			const gore = /skeleton|lich/.test(m.type) ? '6c6450' : /wraith|void|cosmic/.test(m.type) ? '50e0ff' : /mimic|gargoyle|golem|construct|cyber|steam/.test(m.type) ? '2c1c10' : /spider|slime|bio/.test(m.type) ? '70d830' : 'b01818';
 			m.sprite.material.map = spriteTex(`dm:${stage}:${gore}:${m.art}`);
 		}
 		m.flash = 0.14;
@@ -636,7 +638,7 @@ export const combatMethods = {
 		const p = S.player;
 		const idx = this.monsters.indexOf(m);
 		if (idx >= 0) this.monsters.splice(idx, 1);
-		this.dying.push({ sprite: m.sprite, life: 0.45, size: m.size });
+		this.dying.push({ sprite: m.sprite, life: FALL_TIME, size: m.size });
 		audio.sfx('die');
 		p.kills++;
 		if (boost.killHp()) p.hp = Math.min(maxHp(p), p.hp + boost.killHp());

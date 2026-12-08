@@ -102,6 +102,7 @@ export const interactionMethods = {
 								wander: false,
 								size: 0.85,
 								sprite: null as unknown as THREE.Sprite,
+								face: cp.face,
 							}),
 					};
 				}

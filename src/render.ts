@@ -1,3 +1,4 @@
+import { Fx3d } from './fx3d';
 import { Atlas } from './atlas';
 import { QUALITY, type Quality } from './quality';
 import { SEASON_TINT, feelsSeasons } from './seasons';
@@ -105,11 +106,14 @@ export class View {
 	private ceiling: THREE.Mesh | null = null;
 	// Milestone #25: Pooled 3D dynamic PointLights for nearest lit torches/campfires/Graces
 	private dynLights: THREE.PointLight[] = [];
+	/** shadows and specks */
+	fx3d: Fx3d;
 	private lightSpots: { x: number; y: number; z: number; col: number }[] = [];
 
 	constructor(canvas: HTMLCanvasElement) {
 		this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
 		this.camera = new THREE.PerspectiveCamera(72, 1, 0.08, 1100);
+		this.fx3d = new Fx3d(this.scene);
 		this.camera.rotation.order = 'YXZ';
 		this.scene.add(this.sky, this.wfx.group);
 		this.scene.add(this.statics, this.torch, this.ambient, this.sun, this.sun.target);

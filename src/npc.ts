@@ -31,6 +31,10 @@ export type NpcRole =
 	| 'traveller';
 
 export interface Npc {
+	phase?: number;
+	last?: { x: number; z: number };
+	/** the drawing to take a portrait from, when there is no sprite */
+	face?: CanvasImageSource;
 	id: string;
 	name: string;
 	role: NpcRole;

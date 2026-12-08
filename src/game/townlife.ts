@@ -1,3 +1,5 @@
+import { STILL, gait } from '../feel';
+import { prefs } from '../audio';
 import { localGuild } from '../guilds';
 import { crossBorder } from '../lawcraft';
 import { remarkOnTown } from '../banter';
@@ -328,7 +330,14 @@ export const townlifeMethods = {
 			const ey = this.elevAt(n.x, n.z);
 			// someone right in the player's face turns see-through
 			n.sprite.material.opacity = Math.max(0.12, Math.min(1, (d - 0.55) / 0.9));
-			n.sprite.position.set(n.x, ey + n.size / 2, n.z);
+			const moved = !!n.last && Math.hypot(n.x - n.last.x, n.z - n.last.z) > dt * 0.2;
+			(n.last ??= { x: 0, z: 0 }).x = n.x;
+			n.last.z = n.z;
+			n.phase = (n.phase ?? n.size * 40) + dt * 6;
+			const pose = prefs.reducedMotion ? STILL : gait(n.phase, moved);
+			n.sprite.material.rotation = pose.rot;
+			n.sprite.scale.set(n.size * pose.sx, n.size * pose.sy, 1);
+			n.sprite.position.set(n.x, ey + n.size / 2 + pose.dy * n.size, n.z);
 			n.sprite.material.color.setScalar(this.shade(d));
 		}
 	},
