@@ -1,4 +1,5 @@
 // Making things from what you gather and what beasts leave behind.
+import { boost } from './skilltree';
 import { POTIONS, nextUid } from './items';
 import { S } from './state';
 import type { Item } from './types';
@@ -52,7 +53,17 @@ export function craft(r: Recipe): boolean {
 	for (const n of r.needs) {
 		for (let k = 0; k < n.count; k++) S.player.inv.splice(S.player.inv.findIndex((it) => fits(it, n.what)), 1);
 	}
+	const before = S.player.inv.length;
 	r.make();
+	// a practised smith gets more out of the same stuff
+	const k = boost.craft();
+	if (k > 1)
+		for (const it of S.player.inv.slice(before)) {
+			if (it.heal) it.heal = Math.round(it.heal * k);
+			if (it.mana) it.mana = Math.round(it.mana * k);
+			if (it.dmg) it.dmg = [Math.round(it.dmg[0] * k), Math.round(it.dmg[1] * k)];
+			if (it.arm) it.arm = Math.round(it.arm * k);
+		}
 	return true;
 }
 

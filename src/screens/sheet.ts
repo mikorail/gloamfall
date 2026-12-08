@@ -2,7 +2,7 @@
 import { SLOT_ICON, avatarKey, avatarParts, drawHelm, drawIcon, iconKind, itemIcon } from '../icons';
 import { drawParts } from '../parts';
 import { hash } from '../rng';
-import { describe } from '../items';
+import { compare, describe, slotFor } from '../items';
 import { EQUIP_SLOTS, armorOf, carryWeight, effAttr, hasTrait, maxCarryWeight, maxHp, maxMp, weaponOf } from '../player';
 import { drawDoll } from '../sprites';
 import { S } from '../state';
@@ -31,6 +31,14 @@ export interface SheetActions {
 
 type Picked = { slot: EquipSlot } | { item: Item } | null;
 let picked: Picked = null;
+
+const SORTS: Record<string, ((a: Item, b: Item) => number) | null> = {
+	Newest: null,
+	Kind: (a, b) => a.kind.localeCompare(b.kind) || b.value - a.value,
+	Value: (a, b) => b.value - a.value,
+	Weight: (a, b) => b.weight - a.weight,
+};
+let order = 'Kind';
 
 export function sheetBody(labels: Record<EquipSlot, string>, actions: SheetActions, redraw: () => void): HTMLElement {
 	const p = S.player;
@@ -88,7 +96,10 @@ export function sheetBody(labels: Record<EquipSlot, string>, actions: SheetActio
 
 	// like goods share a tile with a count
 	const stacks = new Map<string, Item[]>();
-	for (const it of p.inv) {
+	const by = SORTS[order];
+	// favourites lead whatever the order
+	const sorted = [...p.inv].reverse().sort((a, b) => Number(!!b.fav) - Number(!!a.fav) || (by ? by(a, b) : 0));
+	for (const it of sorted) {
 		const key = it.slot ? `${it.uid}` : `${it.kind}:${it.name}`;
 		stacks.set(key, [...(stacks.get(key) ?? []), it]);
 	}
@@ -101,6 +112,7 @@ export function sheetBody(labels: Record<EquipSlot, string>, actions: SheetActio
 			redraw();
 		});
 		if (list.length > 1) t.append(h('em', null, `×${list.length}`));
+		if (it.fav) t.append(h('em', { style: 'left:2px;right:auto;top:0;bottom:auto' }, '★'));
 		grid.append(t);
 	}
 	if (!p.inv.length) grid.append(h('div', { class: 'dim' }, 'Nothing carried.'));
@@ -123,11 +135,16 @@ export function sheetBody(labels: Record<EquipSlot, string>, actions: SheetActio
 			if (chosen.kind === 'potion' || chosen.kind === 'dish') acts.push(btn(chosen.kind === 'dish' ? 'Eat' : 'Drink', () => actions.drink(chosen)));
 			const take = () => p.inv.splice(p.inv.indexOf(chosen), 1);
 			if (S.society.hasWagon && chosen.kind !== 'relic') acts.push(btn('Wagon', () => { take(); S.society.wagonStash.push(chosen); redraw(); }));
-			if (chosen.kind !== 'relic') acts.push(btn('Drop', () => { take(); redraw(); }));
+			if (chosen.kind !== 'relic') acts.push(btn('Drop', () => { take(); redraw(); }, !!chosen.fav));
+			acts.push(btn(chosen.fav ? 'Unmark ★' : 'Favourite ★', () => {
+				const on = !chosen.fav;
+				for (const it of p.inv) if (it === chosen || (!chosen.slot && it.kind === chosen.kind && it.name === chosen.name)) it.fav = on;
+				redraw();
+			}));
 		}
 		detail.append(
 			itemIcon(chosen, genre, 56),
-			h('div', { class: 'n' }, h('div', null, chosen.name), h('div', { class: 'd' }, describe(chosen)), chosen.lore ? h('div', { class: 'd' }, chosen.lore) : ''),
+			h('div', { class: 'n' }, h('div', null, chosen.name), h('div', { class: 'd' }, describe(chosen)), picked && 'item' in picked ? h('div', { class: 'd' }, compare(chosen, p.eq[slotFor(chosen)])) : '', chosen.lore ? h('div', { class: 'd' }, chosen.lore) : ''),
 			h('div', { class: 'acts' }, ...acts),
 		);
 	} else detail.append(h('div', { class: 'dim' }, picked && 'slot' in picked ? 'Nothing worn there.' : 'Choose a thing to see it.'));
@@ -142,6 +159,6 @@ export function sheetBody(labels: Record<EquipSlot, string>, actions: SheetActio
 			h('div', { class: 'stats' }, ...(['str', 'agi', 'int', 'end'] as const).map((a) => h('div', null, h('b', null, String(effAttr(p, a))), h('span', null, a.toUpperCase())))),
 			h('div', { class: 'dim' }, `Damage ${w.dmg![0]}-${w.dmg![1]} (+${Math.floor(effAttr(p, 'str') / 4)}) · Armour ${armorOf(p)} · Arrows ${p.arrows} · Picks ${p.lockpicks}`),
 		),
-		h('div', null, h('h3', null, `${words.pack} · ${cw}/${mw}kg${cw > mw ? ' · OVERBURDENED' : ''}`), grid, detail),
+		h('div', null, h('h3', null, `${words.pack} · ${cw}/${mw}kg${cw > mw ? ' · OVERBURDENED' : ''}`), h('div', { class: 'pills' }, ...Object.keys(SORTS).map((k) => btn(k, () => { order = k; redraw(); }, false, order === k ? 'sel' : ''))), grid, detail),
 	);
 }

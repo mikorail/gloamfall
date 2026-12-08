@@ -1,3 +1,4 @@
+import { boost } from '../skilltree';
 import { petDamage, petGains } from '../pets';
 import { tameMonster } from '../lifesim';
 import { companionBanter } from '../people';
@@ -91,7 +92,7 @@ export const companionsMethods = {
 					if (!this.blocked(ca.x, ca.z + sz, R_MON, ca.y)) ca.z += sz;
 				} else if (ca.cd <= 0) {
 					ca.cd = 1.05;
-					const dmg = pet ? petDamage(pet) : dmgRange[0] + Math.floor(Math.random() * (dmgRange[1] - dmgRange[0] + 1));
+					const dmg = Math.round((pet ? petDamage(pet) : dmgRange[0] + Math.floor(Math.random() * (dmgRange[1] - dmgRange[0] + 1))) * boost.companion());
 					this.spawnFloat(target.x, target.y + target.size, target.z, String(dmg), 'good');
 					this.hurtMonster(target, dmg);
 					if (pet && target.hp <= 0) {

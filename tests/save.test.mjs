@@ -4,7 +4,7 @@ import { tinyWorld } from './fixture.mjs';
 import { load } from './load.mjs';
 
 const { importRealmforgeWorld } = await load('realmforge');
-const { writeSave, readSave } = await load('worldsave');
+const { writeSave, readSave, autoSaves, restoreAuto } = await load('worldsave');
 const { TexCache } = await load('lru');
 
 test('a save comes back with its world put together again', async () => {
@@ -14,6 +14,15 @@ test('a save comes back with its world put together again', async () => {
 	assert.equal(back.day, 4);
 	assert.deepEqual(back.world.settlements, JSON.parse(JSON.stringify(world.settlements)));
 	assert.equal(back.world.cultures[0].voice.farewell[0], 'Go well.');
+});
+
+test('three mornings are kept, and an older one can be brought back', async () => {
+	localStorage.removeItem('gloamfall.autos');
+	const world = importRealmforgeWorld(JSON.stringify(tinyWorld()));
+	for (const day of [1, 2, 2, 3, 4]) await writeSave({ world, day, clock: 600, player: { name: 'T', lvl: 1 } });
+	assert.deepEqual(autoSaves().map((a) => a.day), [4, 3, 2]);
+	assert.equal(await restoreAuto(autoSaves()[2].key), true);
+	assert.equal((await readSave()).day, 2);
 });
 
 test('the texture cache frees the one asked for least recently', () => {

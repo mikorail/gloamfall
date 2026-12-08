@@ -1,4 +1,5 @@
 import { T, type GameMap } from './types';
+import { boost } from './skilltree';
 
 /**
  * Milestone #24: Immersive Sim / Thief / Dishonored Stealth Sandbox Layer.
@@ -119,6 +120,7 @@ export function computeLightGem(map: GameMap, px: number, pz: number, daylight: 
 		}
 	}
 	if (sneaking) light -= 24;
+	light += boost.gemShift(sneaking);
 	if (st.possessionTimer > 0) light = 8;
 	return Math.max(4, Math.min(100, light));
 }
@@ -169,4 +171,10 @@ export function lightGemLabel(gem: number): { text: string; color: string } {
 	if (gem <= 22) return { text: 'HIDDEN', color: '#587898' };
 	if (gem <= 52) return { text: 'DIM', color: '#c8a850' };
 	return { text: 'EXPOSED', color: '#ffdf60' };
+}
+
+/** a full quiver of the special ammunition */
+export function refillGadgets(st: StealthState) {
+	const full = initStealthState();
+	for (const k of ['waterArrows', 'mossArrows', 'ropeArrows', 'sleepDarts', 'flashbombs', 'noisemakers'] as const) st[k] = Math.max(st[k], full[k]);
 }

@@ -6,9 +6,18 @@ import { cultureOf, localCalendar } from '../culture';
 import { nextMainQuest } from '../quests';
 import { GUILD_INFO, guildRankName } from '../society';
 import { S, save } from '../state';
-import type { GuildId } from '../types';
+import type { GuildId, Quest } from '../types';
 import { h, ui } from '../ui';
 import { hooks, btn } from './shared';
+
+const FILTERS: Record<string, (q: Quest) => boolean> = {
+	All: () => true,
+	Ready: (q) => q.done,
+	'This town': (q) => q.origin === S.settlementId || q.settlement === S.settlementId || q.stops?.[0] === S.settlementId,
+	Stories: (q) => q.kind === 'main' || q.kind === 'chain' || !!q.tale,
+	Followed: (q) => S.tracked === q.id,
+};
+let filter = 'All';
 
 // ---------- journal + culture + cookbook ----------
 export function journal() {
@@ -67,7 +76,11 @@ export function journal() {
 			b.append(h('div', { class: 'pills' }, btn('Talk journal', () => heardScreen())));
 			b.append(h('h3', null, 'Active Quests'));
 			if (!S.quests.length) b.append(h('div', { class: 'dim' }, 'No active contracts. Visit any Guild Hall or Temple.'));
-			for (const q of S.quests)
+			else b.append(h('div', { class: 'pills' }, ...Object.entries(FILTERS).map(([name, keep]) => btn(`${name} (${S.quests.filter(keep).length})`, () => { filter = name; journal(); }, false, filter === name ? 'sel' : ''))));
+			const shown = S.quests.filter(FILTERS[filter]);
+			if (S.quests.length && !shown.length) b.append(h('div', { class: 'dim' }, 'Nothing under that heading.'));
+			// what can be turned in comes first
+			for (const q of [...shown].sort((a, c) => Number(c.done) - Number(a.done)))
 				b.append(
 					h(
 						'div',

@@ -142,15 +142,24 @@ export const inputMethods = {
 				case 'AltLeft':
 					this.keys.clear();
 					openQuickWheel([
-						{ label: 'Skill Trees & Prestige', key: '4', run: () => lazySkillTreeScreen('vanguard', () => this.refreshHud()) },
-						{ label: 'Stronghold, Sieges & Empire', key: '5', run: () => this.openEmpireHub() },
-						{ label: 'Solar System & 4 Layers', key: '6', run: () => this.openCosmosHub() },
-						{ label: 'Sandbox+ (Origins/Stocks/God)', key: '7', run: () => lazySandboxPlusScreen(() => this.refreshHud()) },
-						{ label: 'Stealth Powers (Blink/Time)', key: 'Z', run: () => lazyStealthSandboxScreen((pw) => this.castImmersivePower(pw), () => {}) },
-						{ label: 'Multi-Genre Armory & Sectors', key: 'L', run: () => lazyGenreArmoryScreen((def) => this.enterCustomDungeon(def), () => this.refreshHud()) },
-						{ label: 'Codex & Cycle of Life', key: 'N', run: () => lazyCodexScreen('books') },
-						{ label: 'Drink Crimson Flask', key: '3', run: () => { ui.log(drinkCrimsonFlask(S.souls, S.player, maxHp(S.player)), 'good'); this.refreshHud(); } },
-						{ label: 'Transform Trick Weapon', key: 'T', run: () => { ui.log(toggleTrickWeapon(S.player), 'gold'); this.refreshHud(); } },
+						{ label: 'Drink flask', key: '3', run: () => { ui.log(drinkCrimsonFlask(S.souls, S.player, maxHp(S.player)), 'good'); this.refreshHud(); } },
+						{ label: 'Transform weapon', key: 'T', run: () => { ui.log(toggleTrickWeapon(S.player), 'gold'); this.refreshHud(); } },
+						{ label: 'Stealth powers', key: 'Z', run: () => lazyStealthSandboxScreen((pw) => this.castImmersivePower(pw), () => {}) },
+						{ label: 'Skill trees', key: '4', run: () => lazySkillTreeScreen('vanguard', () => this.refreshHud()) },
+						// the big, seldom used places sit one step further in
+						{
+							label: 'More…',
+							key: '·',
+							run: () =>
+								openQuickWheel([
+									{ label: 'Stronghold & empire', key: '5', run: () => this.openEmpireHub() },
+									{ label: 'Planets & layers', key: '6', run: () => this.openCosmosHub() },
+									{ label: 'World affairs', key: 'H', run: () => worldHubScreen() },
+									{ label: 'Codex', key: 'N', run: () => lazyCodexScreen('books') },
+									{ label: 'Armory & sectors', key: 'L', run: () => lazyGenreArmoryScreen((def) => this.enterCustomDungeon(def), () => this.refreshHud()) },
+									{ label: 'Sandbox', key: '7', run: () => lazySandboxPlusScreen(() => this.refreshHud()) },
+								]),
+						},
 					]);
 					break;
 				case 'Digit4':
@@ -288,6 +297,17 @@ export const inputMethods = {
 		document.addEventListener('pointerlockerror', () => ui.hintClick(true));
 	},
 
+	/** a pad can at least back out of whatever it opened */
+	padInPanel(this: Game): void {
+		const gp = navigator.getGamepads?.()?.[0];
+		if (!gp) return;
+		for (let i = 0; i < gp.buttons.length; i++) {
+			const cur = !!gp.buttons[i]?.pressed;
+			if (cur && !this.gpPrevButtons[i] && (i === 1 || i === 9)) ui.tryEscape();
+			this.gpPrevButtons[i] = cur;
+		}
+	},
+
 	pollGamepad(this: Game, dt: number): { ix: number; iz: number; run: boolean } {
 		const gps = navigator.getGamepads?.();
 		const gp = gps?.[0];
@@ -312,6 +332,11 @@ export const inputMethods = {
 		if (pressed(2)) this.quaff('heal');
 		if (pressed(3)) inventory();
 		if (pressed(9)) pauseMenu();
+		// the cross: ride, boat, claim land, forage
+		if (pressed(12)) this.toggleMount();
+		if (pressed(13)) this.toggleBoat();
+		if (pressed(14)) this.claimLand();
+		if (pressed(15)) this.forageOrFell();
 		return { ix, iz, run: !!gp.buttons[10]?.pressed || !!gp.buttons[4]?.pressed };
 	},
 };

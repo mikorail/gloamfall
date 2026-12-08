@@ -114,34 +114,11 @@ export function tickBossTelegraph(
 	return { next: cur, fireAttack: null, warn: null };
 }
 
-/** Milestone #30: Adaptive Nemesis evolution when defeated */
-export function evolveNemesis(im: ImmersionState, nemesisId: string, lastElement: Element): NemesisAdapt {
-	const ad = (im.nemesisAdapts[nemesisId] ??= { nemesisId, defeats: 0, resistances: [], traits: [] });
-	ad.defeats++;
-	if (!ad.resistances.includes(lastElement)) ad.resistances.push(lastElement);
-	const pool = ['Prosthetic Iron Arm (+25% dmg)', 'Ambush Vanguard Squad', 'Smoke-Escape Cloak', 'Anti-Parry Feint'];
-	const nextTrait = pool[(ad.defeats - 1) % pool.length];
-	if (!ad.traits.includes(nextTrait)) ad.traits.push(nextTrait);
-	return ad;
-}
-
-/** Milestone #30: Companion Personal Quest Arc */
-export function getCompanionArc(im: ImmersionState, compId: string, compName: string): CompanionArc {
-	return (im.companionArcs[compId] ??= {
-		compId,
-		stage: 0,
-		loyalty: 40,
-		questTitle: `${compName}’s Oath of Ash`,
-		ultimateName: `${compName}’s Vanguard Surge`,
-		completed: false,
-	});
-}
-
 /** Milestone #25: Radial Quick-Wheel UI */
 export function openQuickWheel(actions: { label: string; key: string; run: () => void }[]) {
 	ui.panel(
 		(box) => {
-			box.append(h('h2', null, 'Quick-Wheel (Combat · Stealth · Magic · World)'));
+			box.append(h('h2', null, 'Quick wheel'));
 			box.append(h('p', { class: 'sub' }, 'Select an action or press Escape to return to first-person play.'));
 			const grid = h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px' });
 			for (const a of actions) {

@@ -103,6 +103,9 @@ export function sellPriceMult(p: Player, rep: number): number {
 	return Math.min(0.85, 0.38 + merc * 0.004 + rep * 0.002 + st);
 }
 
+/** a shop never pays near what it charges, however good the haggler, or goods could be sold straight back for gain */
+export const shopSell = (sell: number, buy: number) => Math.min(0.9, sell, buy * 0.85);
+
 export function updateBankDay(soc: SocietyState, day: number): string[] {
 	const msgs: string[] = [];
 	const b = soc.bank;

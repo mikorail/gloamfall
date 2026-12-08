@@ -35,3 +35,14 @@ test('the foes of each stage stay a fair fight', async () => {
 	}
 	console.log(seen.join(' · '));
 });
+
+test('no haggler can buy and sell back at a gain', async () => {
+	const { buyPriceMult, sellPriceMult, shopSell } = await load('society');
+	for (const merc of [5, 50, 100]) {
+		const p = { skills: { mercantile: merc }, traits: ['silverTongue'] };
+		// the deepest discounts the game stacks on top, and the richest bonuses
+		const buy = buyPriceMult(p, 100) * 0.85 * 0.8 * 0.7 * 0.91 * 0.9;
+		const sell = shopSell(sellPriceMult(p, 100) * 1.3 * 1.25, buy);
+		assert.ok(sell < buy, `mercantile ${merc}: sells at ${sell}, buys at ${buy}`);
+	}
+});

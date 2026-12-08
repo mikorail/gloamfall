@@ -1,3 +1,5 @@
+import { boost } from './skilltree';
+import { refillGadgets } from './stealth';
 import { audio, setMusicGenre } from './audio';
 import { generateWorldBooks, makeBookItem, readBook } from './books';
 import {
@@ -276,6 +278,7 @@ export function soulsGraceScreen(onRest: () => void, onSummon: () => void, onRef
 					{
 						onclick: () => {
 							const msg = restAtGrace(ss, S.player, maxHp(S.player), maxMp(S.player));
+							if (boost.has('art_2')) refillGadgets(S.stealth);
 							audio.sfx('grace');
 							ui.log(msg, 'gold');
 							onRest();

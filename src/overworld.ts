@@ -203,12 +203,6 @@ export function travelHours(ax: number, ay: number, bx: number, by: number, mode
 	return Math.max(1, Math.round((dist * 2.5 * paceMult) / speed));
 }
 
-export function encounterChance(hours: number, pace: TravelPace, mode: TravelMode): number {
-	if (mode === 'ship') return Math.min(0.35, hours * 0.012);
-	const base = pace === 'reckless' ? 0.045 : 0.02;
-	return Math.min(0.65, hours * base);
-}
-
 export function localDungeons(world: OverworldData, settlementId: string): DungeonDef[] {
 	const s = world.settlements.find((x) => x.id === settlementId);
 	if (!s) return world.dungeons.slice(0, 3);

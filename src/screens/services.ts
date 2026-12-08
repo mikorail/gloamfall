@@ -1,6 +1,8 @@
 import { localGuild } from '../guilds';
 import { BOAT_COST } from '../game/boating';
 import { priceBonus } from '../perks';
+import { boost } from '../skilltree';
+import { refillGadgets } from '../stealth';
 import { craftingScreen } from './works';
 import { fill, settingOf } from '../speech';
 import { marketScreen } from './market';
@@ -17,7 +19,7 @@ import { localPieces } from '../craftwork';
 import { calendarDate } from '../combat';
 import { culturalStaples, describeFoodTag,festivalDish } from '../cooking';
 import { localCalendar } from '../culture';
-import { POTIONS, REAGENTS,describe,makeArmor,makeBow,makeJewelry,makeReagent,makeShield,makeWeapon,nextUid } from '../items';
+import { POTIONS, REAGENTS,describe,makeArmor,makeBow,makeJewelry,makeReagent,makeShield,makeWeapon,nextUid, isJunk } from '../items';
 import { BASE_SPELLS, ENCHANTS,brewPotion,calcCustomSpellCost,craftCustomSpell } from '../magic';
 import { type Npc } from '../npc';
 import { openTalkHub } from '../talk';
@@ -25,7 +27,7 @@ import { gainXp, maxHp,maxMp } from '../player';
 import { board, nextMainQuest } from '../quests';
 import { RNG, hash } from '../rng';
 import { useSkill } from '../skills';
-import { HORSE_COST, HOUSE_COST,SHIP_COST,WAGON_COST,addGuildRep,buyPriceMult,guildRankName,sellPriceMult } from '../society';
+import { HORSE_COST, HOUSE_COST,SHIP_COST,WAGON_COST,addGuildRep,buyPriceMult,guildRankName,sellPriceMult,shopSell } from '../society';
 import { S, advanceClock,save,sleepUntilMorning } from '../state';
 import type { Element,GuildId,Item,Quest,Spell } from '../types';
 import { h, ui } from '../ui';
@@ -61,8 +63,8 @@ export function shop(kind: 'smith' | 'alch') {
 		const p = S.player;
 		const cal = calendarDate(S.day);
 		const holidayDisc = cal.holiday?.name === 'Longnight Gifting' ? 0.85 : 1;
-		const bm = buyPriceMult(p, curRegionRep()) * holidayDisc * (1 - phraseDiscount(localCulture())) * localMarket().factor * (1 - priceBonus()) * townPerks().buy;
-		const sm = Math.min(0.9, sellPriceMult(p, curRegionRep()) * townPerks().sell);
+		const bm = buyPriceMult(p, curRegionRep()) * holidayDisc * (1 - phraseDiscount(localCulture())) * localMarket().factor * (1 - priceBonus()) * boost.buy() * townPerks().buy;
+		const sm = shopSell(sellPriceMult(p, curRegionRep()) * townPerks().sell * boost.sell(), bm);
 		const buy = h('div', null);
 		if (kind === 'smith') {
 			const pickPrice = Math.max(4, Math.round(12 * bm));
@@ -110,6 +112,25 @@ export function shop(kind: 'smith' | 'alch') {
 			);
 		}
 		const sell = h('div', null);
+		const junk = p.inv.filter((it) => isJunk(it, p.eq));
+		const junkGold = junk.reduce((sum, it) => sum + Math.max(1, Math.floor(it.value * sm)), 0);
+		if (junk.length)
+			sell.append(
+				h(
+					'div',
+					{ class: 'row' },
+					h('div', { class: 'n' }, h('div', null, `Junk (${junk.length})`), h('div', { class: 'd', title: junk.map((j) => j.name).join(', ') }, junk.map((j) => j.name).join(', '))),
+					h('span', { class: 'p' }, `${junkGold}g`),
+					btn('Sell junk', () => {
+						p.inv = p.inv.filter((it) => !junk.includes(it));
+						p.gold += junkGold;
+						useSkill(p, 'mercantile', 1);
+						audio.sfx('coin');
+						hooks.refresh();
+						ui.rerender(render);
+					}),
+				),
+			);
 		for (const it of p.inv) {
 			if (it.kind === 'relic') continue;
 			const price = Math.max(1, Math.floor(it.value * sm));
@@ -120,14 +141,14 @@ export function shop(kind: 'smith' | 'alch') {
 					itemIcon(it, S.worldSim.genre),
 					h('div', { class: 'n' }, h('div', null, it.name), h('div', { class: 'd' }, describe(it))),
 					h('span', { class: 'p' }, `${price}g`),
-					btn('Sell', () => {
+					btn(it.fav ? '★ Kept' : 'Sell', () => {
 						p.inv.splice(p.inv.indexOf(it), 1);
 						p.gold += price;
 						useSkill(p, 'mercantile', 1);
 						audio.sfx('coin');
 						hooks.refresh();
 						ui.rerender(render);
-					}),
+					}, !!it.fav),
 				),
 			);
 		}
@@ -627,6 +648,7 @@ export function inn() {
 				btn(`Rest the night (${cost}g)`, () => {
 					if (p.gold < cost) return ui.log('Not enough gold.', 'bad');
 					p.gold -= cost;
+					if (boost.has('art_2')) refillGadgets(S.stealth);
 					p.hp = maxHp(p);
 					p.mp = maxMp(p);
 					for (const c of S.companions) c.hp = c.maxHp;

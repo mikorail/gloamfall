@@ -20,21 +20,6 @@ export interface PlanetPalette {
 	biomeLabel: string;
 }
 
-const BIOME_PALETTES: PlanetPalette[] = [
-	{ skyTint: 0x9cc0e0, foliageTint: 0x4ca850, groundTint: 0x628c46, crystalTint: 0x9060ff, biomeLabel: 'Verdant Nordic Pine' },
-	{ skyTint: 0xd8a880, foliageTint: 0xd05838, groundTint: 0xb87848, crystalTint: 0xffaa30, biomeLabel: 'Crimson Autumn Steppe' },
-	{ skyTint: 0x70c8d8, foliageTint: 0x30b898, groundTint: 0x489888, crystalTint: 0x40f0ff, biomeLabel: 'Turquoise Spore-Tundra' },
-	{ skyTint: 0x9878c8, foliageTint: 0xa048b8, groundTint: 0x604880, crystalTint: 0xff60e0, biomeLabel: 'Violet Bioluminescent Wilds' },
-	{ skyTint: 0xc8d890, foliageTint: 0x98b838, groundTint: 0x8a9c48, crystalTint: 0xd8ff50, biomeLabel: 'Amber Highland Savannah' },
-	{ skyTint: 0x586888, foliageTint: 0x385868, groundTint: 0x485460, crystalTint: 0x80c8ff, biomeLabel: 'Mist-Shrouded Fjord' },
-];
-
-export function planetPaletteFor(seed: number, planetIdx: number, genre: GenreId): PlanetPalette {
-	if (genre === 'fantasy' && planetIdx === 0) return BIOME_PALETTES[0];
-	const idx = Math.abs(hash(seed, planetIdx, genre)) % BIOME_PALETTES.length;
-	return BIOME_PALETTES[idx];
-}
-
 function hslHex(h: number, s: number, l: number): string {
 	return `hsl(${Math.round(((h % 360) + 360) % 360)},${Math.round(s)}%,${Math.round(l)}%)`;
 }

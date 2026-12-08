@@ -206,3 +206,29 @@ export function describe(it: Item): string {
 	if (it.kind === 'dish') return `Cooked dish (${it.foodTag ?? 'hearty'}) · ${it.heal ? `+${it.heal} HP` : ''}${wt}`;
 	return 'Quest item';
 }
+
+/** the place a piece of gear is worn */
+export const slotFor = (it: Item): EquipSlot => it.slot ?? (it.kind === 'weapon' ? 'weapon' : it.kind === 'bow' ? 'ranged' : it.kind === 'shield' ? 'offhand' : 'body');
+
+const GEAR = ['weapon', 'armor', 'shield', 'bow'];
+const hurtPerSecond = (it: Item) => (it.dmg ? (it.dmg[0] + it.dmg[1]) / 2 / (it.speed || 0.5) : 0);
+
+/** how a thing in the pack measures against the one worn, in words; empty when there is nothing to compare */
+export function compare(it: Item, worn: Item | null | undefined): string {
+	if (!worn || !GEAR.includes(it.kind)) return '';
+	const parts: string[] = [];
+	const diff = (label: string, d: number) => d && parts.push(`${label} ${d > 0 ? '+' : ''}${Math.round(d * 10) / 10}`);
+	diff('damage/sec', hurtPerSecond(it) - hurtPerSecond(worn));
+	diff('armour', (it.arm ?? 0) - (worn.arm ?? 0));
+	diff('weight', it.weight - worn.weight);
+	diff('value', it.value - worn.value);
+	return parts.length ? `Against ${worn.name}: ${parts.join(' · ')}` : `Much the same as ${worn.name}.`;
+}
+
+/** plain gear no better than what is already worn */
+export function isJunk(it: Item, eq: Record<EquipSlot, Item | null>): boolean {
+	if (it.fav || it.quest || it.enchant || it.passive || it.lore || it.maker || it.firearm || !GEAR.includes(it.kind)) return false;
+	const worn = eq[slotFor(it)];
+	if (!worn) return false;
+	return it.dmg ? hurtPerSecond(it) <= hurtPerSecond(worn) : (it.arm ?? 0) <= (worn.arm ?? 0);
+}

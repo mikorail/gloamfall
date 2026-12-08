@@ -1,4 +1,5 @@
 import { REAGENTS, nextUid } from './items';
+import { boost } from './skilltree';
 import type { Attrs, Cls, Element, Item, Player, SkillId, Spell } from './types';
 
 export const BASE_SPELLS: Spell[] = [
@@ -44,7 +45,7 @@ export function spellSkill(sp: Spell): SkillId {
 export function spellManaCost(sp: Spell, p: Player): number {
 	const sk = p.skills?.[spellSkill(sp)] ?? 10;
 	const mult = Math.max(0.45, 1.05 - sk * 0.006);
-	return Math.max(2, Math.round(sp.cost * mult));
+	return Math.max(2, Math.round(sp.cost * mult * boost.spellCost()));
 }
 
 export function calcCustomSpellCost(

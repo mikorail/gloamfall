@@ -1,5 +1,4 @@
 import { RNG, hash } from './rng';
-import type { Element } from './types';
 
 /**
  * Milestones #42, #43, #44, #45, #46:
@@ -91,16 +90,6 @@ export function dungeonMiniPlot(dungeonId: string, seed: number): { title: strin
 		{ title: 'Rogue AI / Seal Lockdown', intro: 'Emergency runes pulse crimson along the masonry. Automated wards sealed the sector from the inside.', bossTaunt: '"CONTAINMENT BREACH DETECTED. PURGING INTRUDER."' },
 	];
 	return rng.pick(plots);
-}
-
-/** Milestone #45: Elemental Spell-Weaving Fusion */
-export function weaveElements(a: Element, b: Element): { name: string; dmgMult: number; effect: string } {
-	const pair = [a, b].sort().join('+');
-	if (pair === 'fire+frost') return { name: 'Thermal Steam-Burst', dmgMult: 1.55, effect: 'Scalds & blinds nearby foes in steam!' };
-	if (pair === 'frost+shock') return { name: 'Brittle Cryo-Shatter', dmgMult: 1.75, effect: 'Shatters frozen armor for massive crit damage!' };
-	if (pair === 'arcane+fire') return { name: 'Solar Nova', dmgMult: 1.65, effect: 'Ignites an expanding arcane shockwave!' };
-	if (pair === 'arcane+shock') return { name: 'Void Singularity', dmgMult: 1.8, effect: 'Pulls & stuns enemies in a gravity pulse!' };
-	return { name: 'Overcharged Surge', dmgMult: 1.4, effect: 'Amplifies raw elemental power!' };
 }
 
 /** Milestone #46: Live Guild Stock Exchange Ticker */

@@ -1,3 +1,4 @@
+import { boost } from './skilltree';
 import type { Player } from './types';
 
 /**
@@ -126,7 +127,7 @@ export function recordPlayerDamageForRally(ss: SoulsState, dmg: number) {
 
 export function applyRallyRegain(ss: SoulsState, p: Player, maxHp: number, dmgDealt: number, hasBloodRallyRelic: boolean): number {
 	if (ss.rallyHp <= 0 || ss.rallyTimer <= 0) return 0;
-	const mult = (ss.covenant === 'bloodOath' ? 1.35 : 1) * (hasBloodRallyRelic ? 1.7 : 1);
+	const mult = (ss.covenant === 'bloodOath' ? 1.35 : 1) * (hasBloodRallyRelic ? 1.7 : 1) * boost.rally();
 	const heal = Math.min(ss.rallyHp, Math.max(2, Math.round(dmgDealt * 0.35 * mult)));
 	ss.rallyHp = Math.max(0, ss.rallyHp - heal);
 	p.hp = Math.min(maxHp, p.hp + heal);

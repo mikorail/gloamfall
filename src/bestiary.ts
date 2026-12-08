@@ -2,7 +2,7 @@
 // Which ones turn up depends on the country (look), on water and its size, on towns, and on the world's genre.
 import type { BodyPlan, Creature } from './genesis';
 import type { Look } from './looks';
-import { RNG, hash } from './rng';
+import { RNG, } from './rng';
 
 /** where an animal lives: a country look, a town, a farm, under the ground, or a kind of water */
 export type Haunt = Look | 'town' | 'farm' | 'deep' | 'river' | 'lake' | 'sea';
@@ -39,8 +39,6 @@ const B = (name: string, plan: BodyPlan, o: Partial<Creature>): Creature => ({
 });
 
 const E = (c: Creature, where: Haunt[], group: [number, number] = [1, 1]): Entry => ({ c, where, group });
-
-const FOUR: Haunt[] = ['meadow', 'forest', 'savanna', 'moor', 'highland', 'taiga'];
 
 export const BESTIARY: Entry[] = [
 	// — towns and farms —
@@ -199,6 +197,3 @@ export function herdOf(rng: RNG, own: Creature[], where: Haunt, genre?: string):
 	const e = rng.pick(real);
 	return { c: e.c, group: e.group };
 }
-
-/** a stable pick for a place, for callers without their own generator */
-export const herdAt = (seed: number, own: Creature[], where: Haunt, genre?: string) => herdOf(new RNG(hash(seed, 'herdOf', where)), own, where, genre);

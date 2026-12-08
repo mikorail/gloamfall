@@ -12,8 +12,9 @@ import { randomLoot } from '../items';
 import { augmentBonuses, damagePlayerLimb,entityScale,limbPenalty,strikeMonsterLimb } from '../limbs';
 import { recordEcoKill } from '../living_world';
 import { spellManaCost, spellSkill } from '../magic';
+import { awardDeed, boost } from '../skilltree';
 import { BOSSES, MONSTERS } from '../monsters';
-import { armorOf, critChance,effAttr,gainXp,hasTrait,maxHp,weaponOf } from '../player';
+import { armorOf, critChance,effAttr,gainXp,hasTrait,maxHp,maxMp,weaponOf } from '../player';
 import { folkKey, townCulture } from '../folk';
 import { strainOf } from '../mutations_mon';
 import { claimVaultLegendary, playerHasPassive } from '../relics';
@@ -44,7 +45,7 @@ export const combatMethods = {
 		const sc = 1 + 0.1 * e.level;
 		const tough = 1 + 0.18 * e.level;
 		const hits = 1 + 0.15 * e.level;
-		let hp = Math.round(md.hp * tough * (boss ? 3 : e.elite ? 2.2 : 1));
+		let hp = Math.round(md.hp * tough * (boss ? 3 : e.elite ? 2.2 : 1) * boost.ngHp());
 		// bosses and named foes keep their own look; the rest are this world's strain of the species
 		const strain = boss || e.bossName ? null : strainOf(S.world.seed, md.id, key, S.day);
 		if (strain) hp = Math.max(1, Math.round(hp * strain.hp));
@@ -69,9 +70,9 @@ export const combatMethods = {
 			z: e.y + 0.5,
 			hp,
 			maxHp: hp,
-			dmg: [Math.round(md.dmg[0] * hits * (boss ? 1.3 : 1) * (strain?.dmg ?? 1)), Math.round(md.dmg[1] * hits * (boss ? 1.3 : 1) * (strain?.dmg ?? 1))],
+			dmg: [Math.round(md.dmg[0] * hits * (boss ? 1.3 : 1) * (strain?.dmg ?? 1) * boost.ngDmg()), Math.round(md.dmg[1] * hits * (boss ? 1.3 : 1) * (strain?.dmg ?? 1) * boost.ngDmg())],
 			speed: md.speed * (boss ? 0.9 : 1) * (strain?.speed ?? 1),
-			xp: Math.round(md.xp * sc * (boss ? 4 : e.elite ? 2.5 : 1) * (strain?.xp ?? 1)),
+			xp: Math.round(md.xp * sc * (boss ? 4 : e.elite ? 2.5 : 1) * (strain?.xp ?? 1) * boost.ngXp()),
 			boss,
 			chasing: false,
 			art,
@@ -126,7 +127,7 @@ export const combatMethods = {
 				return;
 			}
 			bow.mag = (bow.mag ?? 1) - 1;
-			if (Math.random() < 0.03) {
+			if (Math.random() < boost.jam()) {
 				bow.jammed = true;
 				ui.log(`${bow.name} jammed! Press [R] again to clear.`, 'bad');
 				return;
@@ -140,7 +141,7 @@ export const combatMethods = {
 		this.atkCd = bow.speed ?? 0.7;
 		const sk = p.skills?.archery ?? 10;
 		const burstMult = bow.burst && bow.burst > 1 ? 1 + (bow.burst - 1) * 0.25 : 1;
-		const dmg = Math.round((bow.dmg![0] + Math.random() * (bow.dmg![1] - bow.dmg![0])) * (1 + sk * 0.012) * burstMult) + (bow.enchant?.bonusDmg ?? 0);
+		const dmg = Math.round((bow.dmg![0] + Math.random() * (bow.dmg![1] - bow.dmg![0])) * (1 + sk * 0.012) * burstMult * boost.ranged()) + (bow.enchant?.bonusDmg ?? 0);
 		const fx = -Math.sin(this.yaw) * Math.cos(this.pitch);
 		const fy = Math.sin(this.pitch);
 		const fz = -Math.cos(this.yaw) * Math.cos(this.pitch);
@@ -180,7 +181,7 @@ export const combatMethods = {
 		const baseW = weaponOf(p);
 		const w = baseW.trickActive && baseW.trickForm ? { ...baseW, ...baseW.trickForm } : baseW;
 		const mods = swingModifiers(dir);
-		this.atkCd = w.speed!;
+		this.atkCd = w.speed! * boost.swingTime();
 		ui.swing(w.wtype, dir);
 		audio.sfx('swing');
 		const fx = -Math.sin(this.yaw);
@@ -245,7 +246,7 @@ export const combatMethods = {
 		if (w.enchant?.bonusDmg) dmg += w.enchant.bonusDmg;
 		if ((hasTrait(p, 'undeadSlayer') || playerHasPassive(p.eq, 'undeadBane')) && MONSTERS[best.type]?.undead) dmg = Math.round(dmg * 1.45);
 		// Milestone #23: Poise / Stance-Break & Riposte / Visceral
-		const poiseDmg = (dir === 'chop' ? 26 : 14) * (S.souls.covenant === 'hollowWatch' ? 1.25 : 1);
+		const poiseDmg = (dir === 'chop' ? 26 : 14) * (S.souls.covenant === 'hollowWatch' ? 1.25 : 1) * boost.poise();
 		best.maxPoise ??= best.boss ? 90 : 40;
 		best.poise = (best.poise ?? best.maxPoise) - poiseDmg;
 		if ((best.staggered ?? 0) > 0) {
@@ -267,7 +268,9 @@ export const combatMethods = {
 		const crit = sneakBonus || Math.random() < critChance(p) + aug.crit;
 		if (sneakBonus) {
 			const bs = p.skills?.backstabbing ?? 10;
-			dmg = Math.round(dmg * (2 + bs * 0.02));
+			dmg = Math.round(dmg * (2 + bs * 0.02) * boost.backstab());
+			if (boost.has('sha_k')) p.mp = Math.min(maxMp(p), p.mp + 10);
+			if (boost.activeRune() === 'backstab_blink') p.mp = Math.min(maxMp(p), p.mp + 15 * boost.rune());
 			this.grantSkill('backstabbing', 3);
 		} else if (crit) {
 			dmg *= 2;
@@ -293,7 +296,7 @@ export const combatMethods = {
 			this.spawnFloat(best.x, best.y + best.size + 0.2, best.z, `${lHit.part.toUpperCase()} MAIMED`, 'bad');
 		}
 		if (lHit.severed) (best.maimed ??= []).push(lHit.part);
-		dmg = Math.round(dmg * damageBonus(skId));
+		dmg = Math.round(dmg * damageBonus(skId) * boost.melee());
 		if (lHit.severed) {
 			best.dmg = [Math.max(1, Math.round(best.dmg[0] * lHit.dmgMult)), Math.max(2, Math.round(best.dmg[1] * lHit.dmgMult))];
 			best.speed *= lHit.speedMult;
@@ -340,7 +343,7 @@ export const combatMethods = {
 		this.grantSkill(spellSkill(sp), 2);
 
 		const sk = p.skills?.[spellSkill(sp)] ?? 10;
-		const scale = 1 + effAttr(p, 'int') * 0.04 + sk * 0.01;
+		const scale = (1 + effAttr(p, 'int') * 0.04 + sk * 0.01) * (sp.effect === 'shield' || sp.effect === 'heal' ? 1 : boost.spell());
 		const fx = -Math.sin(this.yaw) * Math.cos(this.pitch);
 		const fy = Math.sin(this.pitch);
 		const fz = -Math.cos(this.yaw) * Math.cos(this.pitch);
@@ -531,11 +534,12 @@ export const combatMethods = {
 			sprite.position.set(x, y, z);
 			this.fx.push({ sprite, life: 0.35, max: 0.35 });
 		}
-		const rad = pr.area ? 1.9 : 0.9;
+		const splash = !!pr.arrow && !pr.area && boost.has('mrk_k');
+		const rad = pr.area || splash ? 1.9 : 0.9;
 		for (const m of this.monsters.slice()) {
 			const d = Math.hypot(m.x - x, m.z - z);
 			if (d < rad && Math.abs(m.y - y) < 1.5) {
-				const dd = Math.max(1, Math.round(pr.dmg * (pr.area ? 1 - d / 3.2 : 1)));
+				const dd = Math.max(1, Math.round(pr.dmg * (pr.area ? 1 - d / 3.2 : splash && d >= 0.9 ? 0.5 : 1)));
 				this.spawnFloat(m.x, m.y + m.size, m.z, String(dd), pr.arrow ? '' : 'info');
 				ui.log(`${pr.arrow ? 'Arrow' : 'Spell'} hits ${m.name} for ${dd}.`, 'info');
 				if (pr.drain) S.player.hp = Math.min(maxHp(S.player), S.player.hp + Math.ceil(dd * 0.45));
@@ -564,6 +568,8 @@ export const combatMethods = {
 		this.dying.push({ sprite: m.sprite, life: 0.45, size: m.size });
 		audio.sfx('die');
 		p.kills++;
+		if (boost.killHp()) p.hp = Math.min(maxHp(p), p.hp + boost.killHp());
+		if (boost.killMp()) p.mp = Math.min(maxMp(p), p.mp + boost.killMp());
 		// Milestone #23 & #24: Echoes, Shardbearer World Shift, Boss Legendary Relic & Chaos
 		const echoGain = Math.round(m.xp * (S.souls.covenant === 'bloodOath' ? 1.2 : 1) * (playerHasPassive(p.eq, 'soulCapture') ? 1.25 : 1));
 		S.souls.echoes += echoGain;
@@ -580,6 +586,8 @@ export const combatMethods = {
 			const phaseMsg = onShardbearerDefeated(S.souls);
 			this.view.worldPhase = S.souls.worldPhase;
 			ui.log(phaseMsg, 'gold');
+			const deed = awardDeed(S.progression, `Slew ${m.name}`);
+			if (deed) ui.log(deed, 'gold');
 		}
 		if (S.loc.kind === 'dungeon') dstate(S.loc.id).killed.push(m.key);
 		else this.markGone(m.key);
@@ -659,6 +667,11 @@ export const combatMethods = {
 			this.spawnFloat(m.x, m.y + m.size + 0.3, m.z, 'PARRIED!', 'gold');
 			ui.log(`PERFECT PARRY! ${m.name} is wide open for a Visceral Riposte!`, 'gold');
 			if (playerHasPassive(p.eq, 'wardProc')) this.hurtMonster(m, 14);
+			if (boost.has('van_k')) S.souls.flasks = Math.min(S.souls.maxFlasks, S.souls.flasks + 1);
+			if (boost.activeRune() === 'parry_shock') {
+				for (const o of this.monsters.slice()) if (Math.hypot(o.x - this.px, o.z - this.pz) < 3) this.hurtMonster(o, 20 * boost.rune());
+				ui.log('Your rune bursts in a ring of sparks!', 'info');
+			}
 			return;
 		}
 		const dodgeSk = p.skills?.dodging ?? 10;
@@ -676,6 +689,16 @@ export const combatMethods = {
 		const dmg = Math.max(1, Math.round(raw * (1 - a / (a + 25)) * blockMult));
 		p.hp -= dmg;
 		recordPlayerDamageForRally(S.souls, dmg);
+		// the smoke rune goes off once, as the blow that takes you under a quarter lands
+		if (boost.activeRune() === 'lowhp_smoke' && p.hp > 0 && p.hp < maxHp(p) * 0.25 && p.hp + dmg >= maxHp(p) * 0.25) {
+			for (const o of this.monsters) {
+				if (Math.hypot(o.x - this.px, o.z - this.pz) < 5) {
+					o.staggered = 2.5 * boost.rune();
+					o.chasing = false;
+				}
+			}
+			ui.log('Your rune bursts into blinding smoke!', 'gold');
+		}
 		ui.hurt();
 		audio.sfx('hurt');
 		ui.log(`The ${m.name} hits you for ${dmg}${this.blocking ? ' (blocked)' : ''}.`, 'bad');

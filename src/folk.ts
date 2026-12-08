@@ -367,7 +367,6 @@ const FOLK_ART: Record<string, FolkSet> = {
 	merfolk: { child: 77, childScale: 0.65, elder: 78, noHue: true, jobs: { guard: [73], priest: [74], mage: [74], merchant: [75, 80], ruler: [76], villager: [79, 80, 75] } },
 	dwarf: { child: 29, childScale: 0.62, elder: 30, jobs: { guard: [25], priest: [26], mage: [26], merchant: [27, 32], ruler: [28], villager: [31, 32, 27] } },
 };
-export const PAINTED_PEOPLES = Object.keys(FOLK_ART);
 
 /** painted outlaws, `spr_bandit_01–16`, by people; humans in harsh worlds also get the wasteland scavenger (16) */
 const BANDITS_READY = true;

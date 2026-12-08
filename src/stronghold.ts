@@ -1,3 +1,4 @@
+import { boost } from './skilltree';
 import { RNG, hash } from './rng';
 import { T, type GameMap, type Settlement } from './types';
 
@@ -19,15 +20,6 @@ export interface StrongholdState {
 	treasury: number;
 	lastTaxDay: number;
 	raidsRepelled: number;
-}
-
-export interface SiegeState {
-	active: boolean;
-	settlementId: string;
-	attackerName: string;
-	defenderName: string;
-	commanderAlive: boolean;
-	siegesWon: number;
 }
 
 export const STRONGHOLD_MODULES: Record<StrongholdModule, { label: string; cost: number; income: number; defense: number; desc: string }> = {
@@ -55,24 +47,13 @@ export function initStronghold(): StrongholdState {
 	};
 }
 
-export function initSiege(): SiegeState {
-	return {
-		active: false,
-		settlementId: '',
-		attackerName: 'Iron Pact Vanguard',
-		defenderName: 'City Garrison',
-		commanderAlive: true,
-		siegesWon: 0,
-	};
-}
-
 export function collectStrongholdTaxes(sh: StrongholdState, day: number): number {
 	if (!sh.claimed || day <= sh.lastTaxDay) return 0;
 	const days = Math.min(30, day - sh.lastTaxDay);
 	sh.lastTaxDay = day;
 	let daily = 15 + sh.staff.length * 8;
 	for (const m of sh.modules) daily += STRONGHOLD_MODULES[m].income;
-	const total = daily * days;
+	const total = Math.round(daily * days * boost.sell());
 	sh.treasury += total;
 	return total;
 }

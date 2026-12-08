@@ -5,7 +5,7 @@ import { comrades, troubleOf } from '../banter';
 import { acceptJob } from '../jobs';
 import { audio } from '../audio';
 import { cookDish, describeFoodTag } from '../cooking';
-import { describe } from '../items';
+import { describe, slotFor } from '../items';
 import { spellManaCost } from '../magic';
 import { type CompOrder } from '../people';
 import { className,hasTrait,maxHp,maxMp } from '../player';
@@ -57,7 +57,7 @@ export function inventory(tab: 'pack' | 'skills' | 'wagon' = 'pack') {
 				if ((it.kind === 'armor' || it.kind === 'shield') && it.heavy && hasTrait(p, 'noPlate')) {
 					return ui.log('Your class forbids heavy armor.', 'bad');
 				}
-				let key: EquipSlot = it.slot ?? (it.kind === 'weapon' ? 'weapon' : it.kind === 'bow' ? 'ranged' : it.kind === 'shield' ? 'offhand' : 'body');
+				let key: EquipSlot = slotFor(it);
 				if (key === 'ring1' && p.eq.ring1 && !p.eq.ring2) key = 'ring2';
 				const old = p.eq[key];
 				p.inv.splice(p.inv.indexOf(it), 1);

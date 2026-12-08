@@ -390,11 +390,11 @@ Some items may extend systems listed as done earlier; check what exists before b
 - [ ] Dialogue portraits
 
 ### 66. Quality of Life II
-- [ ] Rotating autosaves
-- [ ] Quest log filters
-- [ ] Item compare, sort, favourites
-- [ ] Sell junk in one click
-- [ ] Gamepad support for boat, ride, land keys (untested on pad)
+- [x] Rotating autosaves
+- [x] Quest log filters
+- [x] Item compare, sort, favourites
+- [x] Sell junk in one click
+- [x] Gamepad cross: ride, boat, claim land, forage; B/Start close panels (untested on a real pad)
 - [ ] Colour-blind and subtitle options
 - [ ] Indonesian UI language
 
@@ -502,12 +502,13 @@ Some items may extend systems listed as done earlier; check what exists before b
 - [x] Save size check after S.slain and carried creatures (autosave 76–137 KB, 18 ms; world stored once, ~10 MB imported; slot saves ~10 MB)
 - [x] Production build test (`scripts/prod.sh`, port 5197)
 
-### 83. Audit Findings (to fix or cut)
-- [ ] Skill-tree perks (21), prestige classes, trigger runes and weapon arts can be picked but change nothing (`hasPerk` is never called)
-- [ ] Perk points never grow past the starting 2 (`awardDeed` is never called)
-- [ ] Nemesis adaptation and companion arcs never advance (`evolveNemesis`, `getCompanionArc` unused)
-- [ ] Spell-weaving is not wired (`weaveElements` unused); `S.siege` is saved but never read
-- [ ] Other unused exports: `herdAt`, `PAINTED_PEOPLES`, `planetPaletteFor`, `encounterChance`, `wholeMonsterTex`
+### 83. Audit Findings
+- [x] Skill-tree perks, prestige classes, trigger runes and New Game+ now do something (`boost` in `skilltree.ts`); several perks were reworded to what the game can do
+- [x] Perk points: +1 per level, +1 per first boss of a name
+- [x] Unused code removed (nemesis adaptation, companion arcs, spell-weaving, siege state, old whole-monster drawing)
+- [x] Shops could be bought from and sold back to at a profit by a good haggler
+- [ ] Companion arcs and a returning nemesis, if wanted, belong with story (58)
+- [ ] Weapon arts: saved in progression, no way to use them
 
 **Suggested order:** (1) stability: hand-play, git, balance, audit (56, 67) · (2) animated and directional sprites, time-sliced building · (3) remaining export data (57) · (4) choice quests, generated main quest, rival (58) · (5) businesses, founding a village, joining armies (59, 60).
 

@@ -18,11 +18,11 @@ import { genOverworld } from './overworld';
 import type { Companion } from './people';
 import { hasTrait, migratePlayer } from './player';
 import { initSandboxPlus, type SandboxPlusState } from './sandbox_plus';
-import { initProgression, type ProgressionState } from './skilltree';
+import { bindPerks, initProgression, type ProgressionState } from './skilltree';
 import { initialSociety, type SocietyState } from './society';
 import { initSoulsState, type SoulsState } from './souls';
 import { initStealthState, type StealthState } from './stealth';
-import { initSiege, initStronghold, type SiegeState, type StrongholdState } from './stronghold';
+import { initStronghold, type StrongholdState } from './stronghold';
 import type { OverworldData, Player, Quest } from './types';
 import { initUnderworld, type UnderworldState } from './underworld';
 import { initWorldSim, type WorldSimState } from './worldsim';
@@ -126,7 +126,6 @@ export interface GameState {
 	stealth: StealthState;
 	immersion: ImmersionState;
 	stronghold: StrongholdState;
-	siege: SiegeState;
 	progression: ProgressionState;
 	empire: EmpireState;
 	cosmos: CosmosState;
@@ -166,7 +165,6 @@ export const S: GameState = {
 	stealth: initStealthState(),
 	immersion: initImmersionState(),
 	stronghold: initStronghold(),
-	siege: initSiege(),
 	progression: initProgression(),
 	empire: initEmpireState(),
 	cosmos: initCosmosState(),
@@ -267,7 +265,6 @@ export function resetState(p: Player, customWorld?: OverworldData) {
 	S.stealth = initStealthState();
 	S.immersion = initImmersionState();
 	S.stronghold = initStronghold();
-	S.siege = initSiege();
 	S.progression = initProgression();
 	S.empire = initEmpireState();
 	S.cosmos = initCosmosState();
@@ -338,6 +335,8 @@ export function dstate(id: string): DState {
 	return st;
 }
 
+bindPerks(() => S.progression);
+
 export function npcMemory(id: string): NpcMem {
 	return (S.npcMem[id] ??= { talks: 0, lastDay: 0, attitude: 0, met: false });
 }
@@ -395,7 +394,6 @@ export async function load(): Promise<boolean> {
 		S.stealth ??= initStealthState();
 		S.immersion ??= initImmersionState();
 		S.stronghold ??= initStronghold();
-		S.siege ??= initSiege();
 		S.progression ??= initProgression();
 		S.empire ??= initEmpireState();
 		S.cosmos ??= initCosmosState();

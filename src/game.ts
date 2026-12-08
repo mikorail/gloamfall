@@ -3,6 +3,7 @@ import { currentAt } from './water';
 import { STEPS } from './tutorial';
 import { showKeyHelp } from './keys';
 import { earned } from './perks';
+import { boost } from './skilltree';
 import { speedBonus } from './perks';
 import { tickTimes } from './worldlife';
 import type { CultureRite } from './types';
@@ -560,6 +561,7 @@ export class Game {
 			return;
 		}
 		if (!ui.open && !this.dead) this.update(dt);
+		else if (ui.open) this.padInPanel();
 		const bob = this.moving && this.grounded && !prefs.reducedMotion ? Math.sin(this.bobT) * 0.014 : 0;
 		this.view.render(this.px, this.py, this.pz, this.yaw, this.pitch, bob, this.t);
 		this.perf.tick(spent, this.view.renderer);
@@ -612,7 +614,7 @@ export class Game {
 		const under = this.tileAt(this.px, this.pz);
 		const levitating = this.buffPower('levitate') > 0 || this.flying();
 		const overburdened = carryWeight(p) > maxCarryWeight(p);
-		const horseBoost = this.rideSpeed() * speedBonus();
+		const horseBoost = boost.riding(this.rideSpeed()) * speedBonus();
 
 		if (this.moving) {
 			const len = Math.max(1, Math.hypot(ix, iz));
@@ -739,12 +741,13 @@ export class Game {
 
 		advanceClock(dt * 2);
 		// Milestones #21, #23, #24: Cycle of Life, Soulsborne Stamina/Rally & Immersive Stealth Light Gem/Lean/Bend Time
+		S.souls.maxStamina = boost.maxStamina();
 		tickSouls(S.souls, dt, this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'), this.blocking);
 		tickStealthTimers(S.stealth, dt);
 		S.stealth.lightGem = computeLightGem(this.map, this.px, this.pz, this.view.daylight, this.sneak, S.stealth);
 		const noiseMult = surfaceNoiseMult(this.map, this.px, this.pz, S.stealth);
 		if (this.keys.has('KeyW') || this.keys.has('KeyS') || this.keys.has('KeyA') || this.keys.has('KeyD')) {
-			S.stealth.noiseLevel = Math.min(100, Math.round((this.sneak ? 18 : 58) * noiseMult));
+			S.stealth.noiseLevel = Math.min(100, Math.round((this.sneak ? 18 : 58) * noiseMult * boost.noise()));
 		}
 		this.view.leanOffset += (S.stealth.lean * 0.42 - this.view.leanOffset) * Math.min(1, dt * 10);
 		this.view.worldPhase = S.souls.worldPhase;

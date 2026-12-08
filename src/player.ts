@@ -2,6 +2,7 @@ import { POTIONS, makeArmor, makeBow, makeShield, makeWeapon } from './items';
 import { starterSpells } from './magic';
 import { RNG } from './rng';
 import { emptySkills, initSkills } from './skills';
+import { boost } from './skilltree';
 import type { Attrs, Cls, CustomClassDef, EquipSlot, Item, Player } from './types';
 
 export const CLASSES: Record<Exclude<Cls, 'custom'>, { name: string; blurb: string; base: Attrs; hpPer: number; mpPer: number; crit: number }> = {
@@ -53,8 +54,8 @@ export function maxMp(p: Player): number {
 		const it = p.eq[sl];
 		if (it?.enchant?.manaBonus) bonus += it.enchant.manaBonus;
 	}
-	const base = effAttr(p, 'int') * 3 + (p.lvl - 1) * mpPer + bonus;
-	return Math.round(base * (hasTrait(p, 'magery') ? 1.5 : 1));
+	const base = effAttr(p, 'int') * 3 + (p.lvl - 1) * mpPer + bonus + boost.mpFlat();
+	return Math.round(base * (hasTrait(p, 'magery') ? 1.5 : 1) * boost.mpMult());
 }
 
 export function armorOf(p: Player): number {
@@ -159,6 +160,7 @@ export function gainXp(p: Player, n: number): string[] {
 	while (p.xp >= xpNeeded(p.lvl)) {
 		p.xp -= xpNeeded(p.lvl);
 		p.lvl++;
+		boost.levelled();
 		const primary: (keyof Attrs)[] = p.cls === 'warrior' ? ['str', 'end'] : p.cls === 'mage' ? ['int', 'agi'] : ['agi', 'str'];
 		const a = primary[p.lvl % 2];
 		p.attrs[a]++;

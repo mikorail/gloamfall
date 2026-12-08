@@ -237,6 +237,8 @@ export interface Item {
 	mag?: number;
 	burst?: number;
 	jammed?: boolean;
+	/** marked by the player: kept out of bulk selling and never dropped by accident */
+	fav?: boolean;
 }
 
 export interface Player {

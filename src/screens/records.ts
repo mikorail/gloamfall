@@ -3,7 +3,8 @@ import { audio } from '../audio';
 import { importWorld } from '../importing';
 import { ACTIONS, keyFor, keyName, rebind, resetKeys } from '../keys';
 import { refreshWorld } from '../refresh';
-import { SLOTS, adoptSave, loadSlot, saveSlot, slotLabel, wholeSave } from '../saves';
+import { SLOTS, adoptSave, loadSlot, saveSlot, slotLabel, wholeSave, loadAuto } from '../saves';
+import { autoSaves } from '../worldsave';
 import { S, save } from '../state';
 import { h, ui } from '../ui';
 import { btn, hooks } from './shared';
@@ -85,6 +86,10 @@ export function savesScreen(inGame = true) {
 					btn('Load', () => void loadSlot(n).then((ok) => (ok ? resumeLoaded() : told('That slot could not be read.'))), !label),
 				);
 			}),
+			autoSaves().length ? h('h3', null, 'Autosaves (one a day, last three)') : '',
+			...autoSaves().map((a) =>
+				row('Autosave', a.label, btn('Load', () => void loadAuto(a.key).then((ok) => (ok ? resumeLoaded() : told('That autosave could not be read.'))))),
+			),
 			h(
 				'div',
 				{ class: 'pills' },

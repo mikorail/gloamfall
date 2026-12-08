@@ -1,6 +1,7 @@
 // Keeping more than one game: numbered slots, and saves carried in files.
 import { S, load, type GameState } from './state';
 import { readBlob, writeBlob } from './storage';
+import { restoreAuto } from './worldsave';
 
 export const SLOTS = [1, 2, 3];
 const label = (n: number) => `gloamfall.slot.${n}`;
@@ -39,3 +40,5 @@ export async function loadSlot(n: number): Promise<boolean> {
 	const text = await readBlob(blob(n));
 	return !!text && adoptSave(text);
 }
+
+export const loadAuto = async (key: string) => (await restoreAuto(key)) && (await load());

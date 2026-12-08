@@ -61,13 +61,16 @@ export function skillTreeScreen(tree: TreeId = 'vanguard', onRefresh?: () => voi
 		box.append(list);
 
 		// Prestige Classes, Trigger-Runes & Respec
-		box.append(h('b', null, `Prestige Ascension (${ps.prestige ?? 'None — Unlocks at Lvl 5+'})`));
-		const prRow = h('div', { class: 'row' });
-		for (const pc of PRESTIGE_CLASSES.slice(0, 4)) {
+		box.append(h('b', null, `Prestige Ascension (${ps.prestige ?? 'None — opens at level 5'}) · hover for what each does`));
+		const prRow = h('div', { class: 'row', style: 'flex-wrap:wrap' });
+		for (const pc of PRESTIGE_CLASSES) {
 			prRow.append(
 				h(
 					'button',
 					{
+						title: pc.desc,
+						class: ps.prestige === pc.name ? 'on' : '',
+						disabled: S.player.lvl < 5,
 						onclick: () => {
 							ps.prestige = pc.name;
 							recordLegend(S.sandboxPlus, S.day, `Ascended: ${pc.name}`, pc.desc);
@@ -89,6 +92,7 @@ export function skillTreeScreen(tree: TreeId = 'vanguard', onRefresh?: () => voi
 					'button',
 					{
 						class: ps.activeRune === rid ? 'on' : '',
+						title: TRIGGER_RUNES[rid].desc,
 						onclick: () => {
 							ps.activeRune = rid;
 							ui.log(`Trigger-Rune equipped: ${TRIGGER_RUNES[rid].name}`, 'gold');
