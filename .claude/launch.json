@@ -1,0 +1,7 @@
+{
+	"version": "0.0.1",
+	"configurations": [
+		{ "name": "gloamfall", "runtimeExecutable": "sh", "runtimeArgs": ["scripts/dev.sh"], "port": 5196 },
+		{ "name": "gloamfall-prod", "runtimeExecutable": "sh", "runtimeArgs": ["scripts/prod.sh"], "port": 5197 }
+	]
+}

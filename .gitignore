@@ -4,3 +4,4 @@ dist/
 *.log
 public/__tmp_*
 tests/_*
+.claude/settings.local.json
