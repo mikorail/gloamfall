@@ -27,7 +27,7 @@ export const interactionMethods = {
 	// ---------- actions ----------
 	findInteract(this: Game): { label: string; run: () => void } | null {
 		// people, doors and finds come first; animals are offered when nothing else is in reach
-		return this.findRite() ?? this.findTrack() ?? this.findDelving() ?? this.findOutpost() ?? this.findFixture() ?? this.findBeast();
+		return this.findYielded() ?? this.findRite() ?? this.findTrack() ?? this.findDelving() ?? this.findOutpost() ?? this.findFixture() ?? this.findBeast();
 	},
 
 	findFixture(this: Game): { label: string; run: () => void } | null {

@@ -1,6 +1,5 @@
 import { approachAngle, callsHelp, flees } from '../tactics';
 import { tryPacify } from '../combat';
-import { tickBossTelegraph } from '../immersion';
 import { ecoDiet } from '../living_world';
 import { MONSTERS } from '../monsters';
 import { S } from '../state';
@@ -55,6 +54,22 @@ export const monstersMethods = {
 				m.sprite.material.color.setRGB(0.5, 0.6, 0.9);
 				continue;
 			}
+			if (m.yielded) {
+				const kneel = this.shade(Math.hypot(this.px - m.x, this.pz - m.z));
+				m.sprite.scale.set(m.size * m.girth.wide, m.size * m.girth.tall * 0.7, 1);
+				m.sprite.position.set(m.x, m.y + m.size * 0.35, m.z);
+				m.sprite.material.color.setScalar(kneel);
+				continue;
+			}
+			if (m.chill! > 0) m.chill! -= dt;
+			const pace = m.speed * (m.chill! > 0 ? 0.55 : 1);
+			if (m.burn! > 0) {
+				m.burn! -= dt;
+				if (Math.random() < dt * 1.5) this.hurtMonster(m, 3);
+				if (m.hp <= 0) continue;
+			}
+			this.underfoot(m, dt);
+			if (m.hp <= 0) continue;
 			if (m.bleed > 0) {
 				m.bleed -= dt;
 				if (Math.random() < dt * 1.2) this.hurtMonster(m, 1);
@@ -108,6 +123,10 @@ export const monstersMethods = {
 					}
 				}
 			} else if (d > 20 || invis) m.chasing = false;
+			const feuding = this.feudWith(m, dt);
+			if (m.hp <= 0) continue;
+			const winding = m.boss && m.chasing && this.bossFight(m, d, dt);
+			const busy = winding || feuding || this.playRole(m, d, dt);
 			if (m.chasing && !m.called && callsHelp(m.type)) {
 				m.called = true;
 				const friends = this.monsters.filter((o) => o !== m && !o.chasing && !o.pacified && callsHelp(o.type) && Math.hypot(o.x - m.x, o.z - m.z) < 10);
@@ -122,31 +141,21 @@ export const monstersMethods = {
 				if (!this.blocked(m.x, m.z + sz, R_MON, m.y)) m.z += sz;
 				m.y = this.elevAt(m.x, m.z);
 			}
-			if (!running && m.chasing && d > 0.85) {
+			if (!busy && !running && m.chasing && d > 0.85) {
 				// those further back than another attacker come round the side
 				const rank = this.monsters.filter((o) => o !== m && o.chasing && Math.hypot(this.px - o.x, this.pz - o.z) < d).length;
 				const angle = approachAngle(Math.atan2(dz, dx), d, rank);
 				const open = !this.blocked(m.x + Math.cos(angle) * 0.4, m.z + Math.sin(angle) * 0.4, R_MON, m.y);
 				const way = open ? angle : Math.atan2(dz, dx);
-				const sx = Math.cos(way) * m.speed * dt;
-				const sz = Math.sin(way) * m.speed * dt;
+				const sx = Math.cos(way) * pace * dt;
+				const sz = Math.sin(way) * pace * dt;
 				if (!this.blocked(m.x + sx, m.z, R_MON, m.y)) m.x += sx;
 				if (!this.blocked(m.x, m.z + sz, R_MON, m.y)) m.z += sz;
 				const swoop = m.flyH > 0 ? Math.max(0.2, m.flyH * Math.min(1, d / 4)) : 0;
 				m.y = this.elevAt(m.x, m.z) + swoop;
-			} else if (!running && m.chasing && m.cd <= 0 && Math.abs(m.y - this.py) < 1.8) {
-				if (m.boss) {
-					const tg = tickBossTelegraph(m.hp / m.maxHp, m.telegraph, dt);
-					m.telegraph = tg.next;
-					if (tg.warn) ui.log(tg.warn, 'gold');
-					if (tg.fireAttack) {
-						m.cd = 1.6;
-						this.hitPlayer(m);
-					}
-				} else {
-					m.cd = 1.1;
-					this.hitPlayer(m);
-				}
+			} else if (!busy && !running && m.chasing && m.cd <= 0 && Math.abs(m.y - this.py) < 1.8) {
+				m.cd = m.boss ? 1.4 : 1.1;
+				this.hitPlayer(m);
 			}
 			for (const o of this.monsters) {
 				if (o === m) continue;
@@ -178,14 +187,32 @@ export const monstersMethods = {
 	updateProjectiles(this: Game, dt: number): void {
 		for (const pr of this.projs.slice()) {
 			pr.life -= dt;
+			if (pr.bomb) pr.vy -= 9 * dt;
 			pr.x += pr.vx * dt;
 			pr.y += pr.vy * dt;
 			pr.z += pr.vz * dt;
 			pr.sprite.position.set(pr.x, pr.y, pr.z);
 			let boom = pr.life <= 0 || isSolid(this.tileAt(pr.x, pr.z)) || pr.y < this.elevAt(pr.x, pr.z);
+			// a foe's shot looks only for the player
+			if (pr.from) {
+				const struck = Math.hypot(this.px - pr.x, this.pz - pr.z) < 0.4 && Math.abs(this.py + 0.4 - pr.y) < 0.7;
+				if (struck) this.hitPlayer(pr.from);
+				if (struck || boom) {
+					this.view.removeSprite(pr.sprite);
+					this.projs.splice(this.projs.indexOf(pr), 1);
+				}
+				continue;
+			}
 			if (!boom) for (const m of this.monsters) if (Math.hypot(m.x - pr.x, m.z - pr.z) < 0.5 && Math.abs(m.y + m.size * 0.5 - pr.y) < 0.9) boom = true;
 			if (boom) {
 				this.explode(pr.x - pr.vx * dt * 0.5, pr.y, pr.z - pr.vz * dt * 0.5, pr);
+				if (pr.bomb && Math.hypot(this.px - pr.x, this.pz - pr.z) < 1.6) {
+					const hurt = Math.round(pr.dmg * 0.4);
+					S.player.hp -= hurt;
+					ui.hurt();
+					ui.log(`Your own blast catches you for ${hurt}.`, 'bad');
+					if (S.player.hp <= 0) this.die();
+				}
 				this.view.removeSprite(pr.sprite);
 				this.projs.splice(this.projs.indexOf(pr), 1);
 			}

@@ -2,6 +2,8 @@
 import { audio } from '../audio';
 import { randomLoot } from '../items';
 import { RNG, hash } from '../rng';
+import { folkKey, townCulture } from '../folk';
+import { recordDeed } from '../worldlife';
 import { pastOf } from '../ruins';
 import { S, dstate, save } from '../state';
 import { T, type DungeonDef, type Theme } from '../types';
@@ -27,6 +29,51 @@ export const delvingMethods = {
 		}
 	},
 
+	placeCaptive(this: Game): void {
+		this.captive = null;
+		this.laden.clear();
+		const at = this.floor?.captive;
+		if (!at || S.loc.kind !== 'dungeon' || dstate(S.loc.id).opened.includes(`captive:${S.loc.floor}`)) return;
+		const seed = hash(S.loc.id, S.loc.floor, 'captive');
+		const sprite = this.view.sprite(folkKey(townCulture(seed), 'villager', seed).name, 0.8);
+		const y = this.elevAt(at.x + 0.5, at.y + 0.5);
+		sprite.position.set(at.x + 0.5, y + 0.34, at.y + 0.5);
+		this.captive = { x: at.x + 0.5, z: at.y + 0.5, sprite };
+	},
+
+	/** plates held down, and roofs coming in */
+	tickDelve(this: Game, dt: number): void {
+		const fd = this.floor;
+		if (!fd || S.loc.kind !== 'dungeon' || this.map.kind !== 'dungeon') return;
+		const puzzle = fd.puzzle;
+		if (puzzle?.kind === 'plates' && !dstate(S.loc.id).opened.includes(`puzzle:${S.loc.floor}`)) {
+			const w = this.map.w;
+			const on = (idx: number, x: number, z: number) => Math.floor(z) * w + Math.floor(x) === idx;
+			if (puzzle.stones.every((i) => this.laden.has(i) || on(i, this.px, this.pz) || this.monsters.some((m) => m.flyH <= 0 && on(i, m.x, m.z)))) this.rewardPuzzle(true);
+		}
+		if (fd.shape !== 'collapsing') return;
+		const fall = (this.rockfall ??= { x: 0, z: 0, wait: 9, armed: false });
+		fall.wait -= dt;
+		if (fall.wait > 0) return;
+		if (!fall.armed) {
+			Object.assign(fall, { x: this.px, z: this.pz, wait: 1.4, armed: true });
+			audio.sfx('trap');
+			ui.log('Grit trickles from above — move!', 'gold');
+			return;
+		}
+		audio.sfx('boom');
+		const dmg = 8 + S.player.lvl * 2;
+		for (const m of this.monsters.slice()) if (Math.hypot(m.x - fall.x, m.z - fall.z) < 1.3) this.maul(m, dmg * 2);
+		if (Math.hypot(this.px - fall.x, this.pz - fall.z) < 1.1) {
+			S.player.hp -= dmg;
+			ui.hurt();
+			ui.log(`Stone comes down on you for ${dmg}.`, 'bad');
+			this.refreshHud();
+			if (S.player.hp <= 0) this.die();
+		} else ui.log('A slab of the roof crashes down behind you.', 'info');
+		Object.assign(fall, { wait: 7 + Math.random() * 7, armed: false });
+	},
+
 	findDelving(this: Game): { label: string; run: () => void } | null {
 		if (this.map.kind !== 'dungeon' && S.loc.kind !== 'dungeon') return this.findGiant();
 		if (S.loc.kind !== 'dungeon' || !this.floor) return null;
@@ -36,7 +83,20 @@ export const delvingMethods = {
 		const at = Math.floor(fz) * this.map.w + Math.floor(fx);
 		const puzzle = this.floor.puzzle;
 		const stone = puzzle ? puzzle.stones.indexOf(at) : -1;
-		if (puzzle && stone >= 0) {
+		if (puzzle && stone >= 0 && puzzle.kind === 'lights') {
+			if (dstate(id).opened.includes(`puzzle:${floor}`)) return { label: 'The crystals burn steady', run: () => {} };
+			return {
+				label: `[E] Turn the ${['first', 'second', 'third'][stone]} crystal (${this.lit.map((on) => (on ? '●' : '○')).join(' ')})`,
+				run: () => {
+					this.lit[stone] = !this.lit[stone];
+					if (stone < 2) this.lit[stone + 1] = !this.lit[stone + 1];
+					audio.sfx('skillup');
+					ui.log(`The light moves: ${this.lit.map((on) => (on ? '●' : '○')).join(' ')}`, 'info');
+					if (this.lit.every(Boolean)) this.rewardPuzzle(true);
+				},
+			};
+		}
+		if (puzzle && stone >= 0 && puzzle.kind === 'runes') {
 			const solved = dstate(id).opened.includes(`puzzle:${floor}`);
 			const marks = puzzle.marks[stone];
 			return {
@@ -56,6 +116,47 @@ export const delvingMethods = {
 						ui.log(`The stones reject you. (-${hurt} HP) Wake the least marked first.`, 'bad');
 						this.refreshHud();
 					}
+				},
+			};
+		}
+		if (puzzle?.kind === 'plates' && !dstate(id).opened.includes(`puzzle:${floor}`)) {
+			const on = puzzle.stones.indexOf(at);
+			const load = S.player.inv.filter((i) => i.weight >= 3 && !i.fav && i.kind !== 'relic').sort((a, b) => a.value - b.value)[0];
+			if (on >= 0 && !this.laden.has(at)) {
+				return {
+					label: load ? `[E] Leave your ${load.name} on the plate` : 'The plate wants something heavy on it (3kg), or someone',
+					run: () => {
+						if (!load) return;
+						S.player.inv.splice(S.player.inv.indexOf(load), 1);
+						this.laden.add(at);
+						audio.sfx('lock');
+						ui.log('The plate sinks and stays. Is there another?', 'info');
+						this.refreshHud();
+					},
+				};
+			}
+		}
+		const faced = Math.floor(fz) * this.map.w + Math.floor(fx);
+		if (this.floor.shaft === faced) {
+			return { label: '[E] Climb down the shaft (two floors)', run: () => { audio.sfx('stairs'); this.loadDungeon(id, floor + 2, 'top'); ui.log('You let yourself down the old rope.', 'info'); } };
+		}
+		const captive = this.captive;
+		if (captive && Math.hypot(captive.x - this.px, captive.z - this.pz) < 2) {
+			return {
+				label: '[E] Cut the captive loose',
+				run: () => {
+					const town = this.curSettlement();
+					const gold = 30 + S.player.lvl * 12;
+					dstate(id).opened.push(`captive:${floor}`);
+					this.view.removeSprite(captive.sprite);
+					this.captive = null;
+					S.player.gold += gold;
+					S.society.regionRep[town.region] = (S.society.regionRep[town.region] ?? 0) + 4;
+					recordDeed(town.id, 'brought a captive home from the dark', 3);
+					audio.sfx('coin');
+					ui.log(`“I thought I would die down here.” They press ${gold}g on you and make for the stairs. (+4 standing)`, 'good');
+					this.refreshHud();
+					save();
 				},
 			};
 		}

@@ -66,7 +66,7 @@ export function nextMainQuest(): Quest | null {
 	const def = MAIN_QUESTS[S.mainAct];
 	if (S.quests.some((q) => q.id === def.id) || S.done.includes(def.id)) return null;
 	// Map dungeon id safely if imported Realmforge world replaced base dungeons
-	const dList = S.world.dungeons;
+	const dList = S.world.dungeons.filter((d) => !d.id.startsWith('daily_'));
 	const d = dList.find((x) => x.id === def.dungeon) ?? dList[S.mainAct % dList.length];
 	return {
 		...def,
@@ -80,7 +80,7 @@ export function nextMainQuest(): Quest | null {
 export function board(day: number, guild: GuildId = 'fighters'): Quest[] {
 	const rng = new RNG(hash('board', day, S.settlementId, guild));
 	const out: Quest[] = [];
-	const dList = S.world.dungeons;
+	const dList = S.world.dungeons.filter((d) => !d.id.startsWith('daily_'));
 	const sList = S.world.settlements;
 
 	for (let i = 0; i < 4; i++) {

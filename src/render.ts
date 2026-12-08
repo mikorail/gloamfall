@@ -600,6 +600,9 @@ export class View {
 						addFloor(th ? th.floor : 'path', x, y, ey);
 						add('lever', this.box, solidAt(x, y, ey, 0.45, 0.55, 0.45), x, y);
 						break;
+					case T.PLATE:
+						addFloor('plate', x, y, ey);
+						break;
 					case T.TELEPORT:
 						addFloor('teleport', x, y, ey);
 						break;

@@ -34,6 +34,8 @@ export interface DState {
 	secrets?: string[];
 	traps?: string[];
 	levers?: string[];
+	/** the day its master fell */
+	cleared?: number;
 }
 
 export interface NpcMem {

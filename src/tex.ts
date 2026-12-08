@@ -217,6 +217,15 @@ const drawers: Record<string, (g: CanvasRenderingContext2D, r: RNG, s: number) =
 				g.fillStyle = rgb(28, 24, 24);
 			}
 	},
+	plate(g, r, s) {
+		bricks(g, r, s, [70, 66, 62], [36, 34, 32], 4, 32, 8);
+		g.fillStyle = rgb(34, 30, 28);
+		g.fillRect(8, 8, s - 16, s - 16);
+		g.fillStyle = rgb(148, 132, 100);
+		g.fillRect(11, 11, s - 22, s - 22);
+		g.fillStyle = rgb(190, 172, 130);
+		g.fillRect(15, 15, s - 30, 3);
+	},
 	door(g, r, s) {
 		for (let x = 0; x < s; x += 8) {
 			const d = (r.next() - 0.5) * 20;

@@ -61,7 +61,7 @@ export function keyHelpText(): string {
 		`LMB drag-swing · ${k('KeyQ')} block · ${k('KeyR')} bow · ${k('KeyF')}/RMB spell · ${k('KeyE')} use`,
 		`${k('Digit1')} heal · ${k('Digit2')} mana · ${k('KeyV')} cook · ${k('KeyG')} forage · ${k('KeyB')} tame · T beast`,
 		`${k('KeyH')} hub/rifts · ${k('KeyP')} party · ${k('KeyK')} spells · ${k('KeyO')} province · ${k('KeyI')}/${k('KeyJ')}/${k('KeyM')}`,
-		`${k('Period')} ride · ${k('Comma')} boat · ${k('Semicolon')} claim land · ${k('Equal')} ${k('Minus')} minimap`,
+		`${k('Digit8')} bomb · ${k('Digit9')} snare · ${k('Period')} ride · ${k('Comma')} boat · ${k('Semicolon')} claim land · ${k('Equal')} ${k('Minus')} minimap`,
 		'keys: pause menu · / hide help · \\ speed meter',
 	].join('<br>');
 }

@@ -145,6 +145,8 @@ export const inputMethods = {
 						{ label: 'Drink flask', key: '3', run: () => { ui.log(drinkCrimsonFlask(S.souls, S.player, maxHp(S.player)), 'good'); this.refreshHud(); } },
 						{ label: 'Transform weapon', key: 'T', run: () => { ui.log(toggleTrickWeapon(S.player), 'gold'); this.refreshHud(); } },
 						{ label: 'Stealth powers', key: 'Z', run: () => lazyStealthSandboxScreen((pw) => this.castImmersivePower(pw), () => {}) },
+						{ label: 'Throw bomb', key: '8', run: () => this.throwBomb() },
+						{ label: 'Set snare', key: '9', run: () => this.setSnare() },
 						{ label: 'Skill trees', key: '4', run: () => lazySkillTreeScreen('vanguard', () => this.refreshHud()) },
 						// the big, seldom used places sit one step further in
 						{
@@ -183,6 +185,12 @@ export const inputMethods = {
 					break;
 				case 'KeyF':
 					this.cast();
+					break;
+				case 'Digit8':
+					this.throwBomb();
+					break;
+				case 'Digit9':
+					this.setSnare();
 					break;
 				case 'Digit1':
 					this.quaff('heal');

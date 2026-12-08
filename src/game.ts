@@ -49,6 +49,7 @@ import { WILD_SCALE,type WildChunkData } from './wilderness';
 import { Perf } from './perf';
 import { guidanceMethods } from './game/guidance';
 import { delvingMethods } from './game/delving';
+import { skirmishMethods } from './game/skirmish';
 import { boatingMethods } from './game/boating';
 import { homesteadMethods } from './game/homestead';
 import { beastlifeMethods } from './game/beastlife';
@@ -244,6 +245,7 @@ export class Game {
 		};
 		hooks.syncCompanions = () => this.syncCompanions();
 		hooks.enterSewer = () => this.loadSewer();
+		hooks.delve = (def) => this.enterCustomDungeon(def);
 		hooks.enterSkyworld = () => this.loadSkyworld();
 		hooks.enterArena = () => this.loadArena();
 		hooks.enterUnderwater = () => this.loadUnderwater();
@@ -412,6 +414,9 @@ export class Game {
 		this.monsters = [];
 		this.chests = [];
 		this.projs = [];
+		this.snares.clear();
+		if (this.captive) this.view.removeSprite(this.captive.sprite);
+		this.captive = null;
 		this.fx = [];
 		this.doorHp.clear();
 	}
@@ -538,6 +543,14 @@ export class Game {
 	warnIn = 5;
 	/** rune stones woken in order on this floor */
 	runes = 0;
+	/** tiles holding snares of the player's setting */
+	snares = new Set<number>();
+	captive: { x: number; z: number; sprite: THREE.Sprite } | null = null;
+	/** plates with a load left on them */
+	laden = new Set<number>();
+	/** which light crystals burn */
+	lit: boolean[] = [];
+	rockfall: { x: number; z: number; wait: number; armed: boolean } | null = null;
 	aboard = false;
 	boatSpeed = 0;
 	hull: THREE.Group | null = null;
@@ -829,6 +842,7 @@ export class Game {
 		this.updateCompanions(dt * ts);
 		this.updateMonsters(dt * ts);
 		this.updateProjectiles(dt);
+		this.tickDelve(dt * ts);
 		for (const f of this.fx.slice()) {
 			f.life -= dt;
 			const k2 = 1 - f.life / f.max;
@@ -882,6 +896,7 @@ export class Game {
 type Rites = typeof ritesMethods;
 type Guidance = typeof guidanceMethods;
 type Delving = typeof delvingMethods;
+type Skirmish = typeof skirmishMethods;
 type Boating = typeof boatingMethods;
 type Homestead = typeof homesteadMethods;
 type Beastlife = typeof beastlifeMethods;
@@ -899,5 +914,5 @@ type Interaction = typeof interactionMethods;
 type Input = typeof inputMethods;
 type Hubs = typeof hubsMethods;
 type Automap = typeof automapMethods;
-export interface Game extends Guidance, Delving, Boating, Homestead, Beastlife, Warfront, Tracks, Rites, Areas, Townlife, Wilds, Social, Companions, Combat, Monsters, Interaction, Input, Hubs, Automap, Streaming {}
-Object.assign(Game.prototype, guidanceMethods, delvingMethods, boatingMethods, homesteadMethods, beastlifeMethods, warfrontMethods, tracksMethods, ritesMethods, areasMethods, townlifeMethods, wildsMethods, socialMethods, companionsMethods, combatMethods, monstersMethods, interactionMethods, inputMethods, hubsMethods, automapMethods, streamingMethods);
+export interface Game extends Skirmish, Guidance, Delving, Boating, Homestead, Beastlife, Warfront, Tracks, Rites, Areas, Townlife, Wilds, Social, Companions, Combat, Monsters, Interaction, Input, Hubs, Automap, Streaming {}
+Object.assign(Game.prototype, skirmishMethods, guidanceMethods, delvingMethods, boatingMethods, homesteadMethods, beastlifeMethods, warfrontMethods, tracksMethods, ritesMethods, areasMethods, townlifeMethods, wildsMethods, socialMethods, companionsMethods, combatMethods, monstersMethods, interactionMethods, inputMethods, hubsMethods, automapMethods, streamingMethods);

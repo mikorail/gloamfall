@@ -344,23 +344,23 @@ Some items may extend systems listed as done earlier; check what exists before b
 - [ ] New Game+ on the same world, years later
 
 ### 61. Dungeons II
-- [ ] More puzzles: levers, light beams, weight plates
-- [ ] Prefabs: flooded, collapsing, library maze
-- [ ] Visible traps you can lure foes into
-- [ ] Factions fighting inside
-- [ ] Prisoners to rescue
-- [ ] Dungeons change after clearing
-- [ ] Vertical shafts and rope descents
-- [ ] Daily challenge dungeon from a seed
+- [x] More puzzles: rune order, light crystals (turning one turns the next), two weight plates (levers already open gates; true light beams not made)
+- [x] Prefabs: flooded, collapsing, library maze
+- [x] Visible traps you can lure foes into (also your own snares)
+- [x] Factions fighting inside (the dead against the living, armed folk against beasts)
+- [x] Prisoners to rescue
+- [x] Dungeons change after clearing (squatters move in after 7 days)
+- [x] Vertical shafts and rope descents (down two floors)
+- [x] Daily challenge dungeon from a seed (notice board)
 
 ### 62. Combat II
-- [ ] Clearly distinct weapon movesets
-- [ ] Enemy roles: shield, archer, healer, brute
-- [ ] Boss phases and arenas
-- [ ] Elemental reactions everywhere
-- [ ] Mounted combat
-- [ ] Thrown items, traps, bombs
-- [ ] Non-lethal: surrender and ransom
+- [x] Clearly distinct weapon movesets (`battle.ts` `moveOf`; same swing art)
+- [x] Enemy roles: shield, archer, healer, brute
+- [x] Boss phases and arenas (help and floor hazards at two thirds, frenzy at one third; no purpose-built rooms)
+- [x] Elemental reactions everywhere (burn, chill, wet shock on foes; not on townsfolk or scenery)
+- [x] Mounted combat (reach and charge damage)
+- [x] Thrown items, traps, bombs (bombs and snares, keys 8 and 9; no thrown weapons)
+- [x] Non-lethal: surrender and ransom
 
 ### 63. Exploration II
 - [ ] Draw your own maps and sell surveys

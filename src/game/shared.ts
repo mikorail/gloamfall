@@ -3,6 +3,8 @@ import { type BossTelegraph } from '../immersion';
 import { type GuardAwareness, type StealthAmmo } from '../stealth';
 import { type Element } from '../types';
 
+import type { Role } from '../battle';
+
 export interface Monster {
 	key: string;
 	type: string;
@@ -41,6 +43,19 @@ export interface Monster {
 	maimed?: string[];
 	/** already shouted for help */
 	called?: boolean;
+	role?: Role | null;
+	/** seconds before a mender can mend again */
+	mend?: number;
+	/** thrown down their arms */
+	yielded?: boolean;
+	burn?: number;
+	chill?: number;
+	/** how far through a boss fight's turns */
+	turn?: number;
+	/** the way a breath was aimed when it was drawn */
+	aim?: number;
+	/** seconds before a trap can catch it again */
+	trapped?: number;
 }
 
 export interface Chest {
@@ -57,6 +72,10 @@ export interface Chest {
 }
 
 export interface Proj {
+	/** loosed by a foe, at the player */
+	from?: Monster;
+	/** lobbed: falls as it flies */
+	bomb?: boolean;
 	x: number;
 	y: number;
 	z: number;

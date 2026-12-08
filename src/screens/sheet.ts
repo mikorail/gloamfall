@@ -4,6 +4,7 @@ import { drawParts } from '../parts';
 import { hash } from '../rng';
 import { compare, describe, slotFor } from '../items';
 import { EQUIP_SLOTS, armorOf, carryWeight, effAttr, hasTrait, maxCarryWeight, maxHp, maxMp, weaponOf } from '../player';
+import { MOVE_TEXT } from '../battle';
 import { drawDoll } from '../sprites';
 import { S } from '../state';
 import type { EquipSlot, Item } from '../types';
@@ -144,7 +145,7 @@ export function sheetBody(labels: Record<EquipSlot, string>, actions: SheetActio
 		}
 		detail.append(
 			itemIcon(chosen, genre, 56),
-			h('div', { class: 'n' }, h('div', null, chosen.name), h('div', { class: 'd' }, describe(chosen)), picked && 'item' in picked ? h('div', { class: 'd' }, compare(chosen, p.eq[slotFor(chosen)])) : '', chosen.lore ? h('div', { class: 'd' }, chosen.lore) : ''),
+			h('div', { class: 'n' }, h('div', null, chosen.name), h('div', { class: 'd' }, describe(chosen)), chosen.wtype && chosen.kind === 'weapon' ? h('div', { class: 'd' }, MOVE_TEXT[chosen.wtype]) : '', picked && 'item' in picked ? h('div', { class: 'd' }, compare(chosen, p.eq[slotFor(chosen)])) : '', chosen.lore ? h('div', { class: 'd' }, chosen.lore) : ''),
 			h('div', { class: 'acts' }, ...acts),
 		);
 	} else detail.append(h('div', { class: 'dim' }, picked && 'slot' in picked ? 'Nothing worn there.' : 'Choose a thing to see it.'));

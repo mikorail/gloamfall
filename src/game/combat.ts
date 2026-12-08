@@ -14,7 +14,7 @@ import { recordEcoKill } from '../living_world';
 import { spellManaCost, spellSkill } from '../magic';
 import { awardDeed, boost } from '../skilltree';
 import { villain, villainMight } from '../saga';
-import { curseMelee } from '../faith';
+import { curseMelee, sin } from '../faith';
 import { BOSSES, MONSTERS } from '../monsters';
 import { armorOf, critChance,effAttr,gainXp,hasTrait,maxHp,maxMp,weaponOf } from '../player';
 import { folkKey, townCulture } from '../folk';
@@ -22,6 +22,8 @@ import { strainOf } from '../mutations_mon';
 import { claimVaultLegendary, playerHasPassive } from '../relics';
 import { RNG, hash } from '../rng';
 import { deathScreen, drink } from '../screens';
+import { ROLE_STATS, ROLE_TITLE, afterburn, guarded, mountedBonus, moveOf, ransomFor, roleOf, yields } from '../battle';
+import { dailyPrize, today } from '../lairs';
 import { weaponSkill } from '../skills';
 import {
 applyRallyRegain,dropBloodstainOnDeath,
@@ -32,7 +34,7 @@ spendStamina
 import { spriteTex } from '../sprites';
 import { S, dstate,save } from '../state';
 import { recordTakedown, type ImmersivePower } from '../stealth';
-import { T, isSolid,type SwingDir,type Theme } from '../types';
+import { T, isSolid,type SwingDir,type Theme,type Element } from '../types';
 import { ui } from '../ui';
 import { ARENA_RANKS } from '../underworld';
 import { Monster, Proj,R_MON } from './shared';
@@ -51,7 +53,10 @@ export const combatMethods = {
 		// bosses and named foes keep their own look; the rest are this world's strain of the species
 		const strain = boss || e.bossName ? null : strainOf(S.world.seed, md.id, key, S.day);
 		if (strain) hp = Math.max(1, Math.round(hp * strain.hp));
-		const size = (scaleOverride ?? entityScale(hash(key, e.type ?? md.id), md.size, boss, false)) * (strain?.size ?? 1) * (e.elite ? 1.25 : 1);
+		const role = boss || e.elite || this.map.kind === 'arena' ? null : roleOf(md.id, key);
+		const as = role ? ROLE_STATS[role] : { hp: 1, dmg: 1, speed: 1, size: 1 };
+		hp = Math.max(1, Math.round(hp * as.hp));
+		const size = (scaleOverride ?? entityScale(hash(key, e.type ?? md.id), md.size, boss, false)) * (strain?.size ?? 1) * (e.elite ? 1.25 : 1) * as.size;
 		// in an imported world outlaws are its own people gone bad, sometimes badly changed
 		const outlaw = md.id === 'bandit' && !boss && S.world.importedFrom ? folkKey(townCulture(hash(key, S.day)), 'bandit', hash(key, 'outlaw', S.day)) : null;
 		// each one of a kind has its own painting and colours
@@ -62,21 +67,24 @@ export const combatMethods = {
 		if (story) hp = Math.round(hp * villainMight());
 		const painted = boss ? bossLook(e.bossName ?? '', S.loc.kind === 'dungeon' ? theme : null, hash(key)) : null;
 		const own = painted ?? (isNms ? e.type! : creatureLook(md.id, hash(key, S.world.seed, S.day), { band, theme: S.loc.kind === 'dungeon' ? theme : undefined, hd: boss }));
-		const art = outlaw ? outlaw.name : strain && strain.form >= 0 && !md.id.includes('mimic') ? `mv:${strain.form}:${own}` : own;
+		const drawn = outlaw ? outlaw.name : strain && strain.form >= 0 && !md.id.includes('mimic') ? `mv:${strain.form}:${own}` : own;
+		// a shield-bearer carries one where the painting allows
+		const art = role === 'shield' && drawn.startsWith('art:') && !/[.:]s[12]\b/.test(drawn) ? (drawn.split(':').length > 3 ? `${drawn}.s1` : `${drawn}:s1`) : drawn;
 		const sprite = this.view.sprite(art, size);
 		if (strain && !outlaw) this.view.hueShift(sprite, strain.hue);
 		const ey = e.elev ?? this.elevAt(e.x + 0.5, e.y + 0.5);
 		this.monsters.push({
 			key,
 			type: md.id,
-			name: (story?.mainAct === 5 ? villain().replace(/^the /, 'The ') : e.bossName) ?? (boss ? BOSSES[theme].name : strain?.prefix ? `${strain.prefix} ${md.name}` : md.name),
+			role,
+			name: (role ? `${ROLE_TITLE[role]} ` : '') + ((story?.mainAct === 5 ? villain().replace(/^the /, 'The ') : e.bossName) ?? (boss ? BOSSES[theme].name : strain?.prefix ? `${strain.prefix} ${md.name}` : md.name)),
 			x: e.x + 0.5,
 			y: ey,
 			z: e.y + 0.5,
 			hp,
 			maxHp: hp,
-			dmg: [Math.round(md.dmg[0] * hits * (boss ? 1.3 : 1) * (strain?.dmg ?? 1) * boost.ngDmg() * (story ? villainMight() : 1)), Math.round(md.dmg[1] * hits * (boss ? 1.3 : 1) * (strain?.dmg ?? 1) * boost.ngDmg() * (story ? villainMight() : 1))],
-			speed: md.speed * (boss ? 0.9 : 1) * (strain?.speed ?? 1),
+			dmg: [Math.round(md.dmg[0] * as.dmg * hits * (boss ? 1.3 : 1) * (strain?.dmg ?? 1) * boost.ngDmg() * (story ? villainMight() : 1)), Math.round(md.dmg[1] * as.dmg * hits * (boss ? 1.3 : 1) * (strain?.dmg ?? 1) * boost.ngDmg() * (story ? villainMight() : 1))],
+			speed: md.speed * (boss ? 0.9 : 1) * (strain?.speed ?? 1) * as.speed,
 			xp: Math.round(md.xp * sc * (boss ? 4 : e.elite ? 2.5 : 1) * (strain?.xp ?? 1) * boost.ngXp()),
 			boss,
 			chasing: false,
@@ -186,6 +194,9 @@ export const combatMethods = {
 		const baseW = weaponOf(p);
 		const w = baseW.trickActive && baseW.trickForm ? { ...baseW, ...baseW.trickForm } : baseW;
 		const mods = swingModifiers(dir);
+		const saddle = mountedBonus(!!S.mount, (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')) && this.moving);
+		const wt = p.eq.weapon && !p.beastForm ? w.wtype : undefined;
+		const arc = moveOf(wt, dir, 1, false).arc;
 		this.atkCd = w.speed! * boost.swingTime();
 		ui.swing(w.wtype, dir);
 		audio.sfx('swing');
@@ -197,9 +208,9 @@ export const combatMethods = {
 			const dx = m.x - this.px;
 			const dz = m.z - this.pz;
 			const d = Math.hypot(dx, dz);
-			if (d > w.reach! + 0.35 || d < 0.01 || Math.abs(m.y - this.py) > 1.3) continue;
+			if (d > w.reach! + 0.35 + saddle.reach || d < 0.01 || Math.abs(m.y - this.py) > 1.3) continue;
 			const ang = Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / d)));
-			if (ang > 0.78 || d >= bestD) continue;
+			if (ang > arc || d >= bestD) continue;
 			best = m;
 			bestD = d;
 		}
@@ -250,8 +261,11 @@ export const combatMethods = {
 		let dmg = Math.max(1, Math.round((w.dmg![0] + Math.floor(Math.random() * (w.dmg![1] - w.dmg![0] + 1)) + strBonus + Math.floor(sk / 12)) * mods.dmgMod * lpen.dmgMult));
 		if (w.enchant?.bonusDmg) dmg += w.enchant.bonusDmg;
 		if ((hasTrait(p, 'undeadSlayer') || playerHasPassive(p.eq, 'undeadBane')) && MONSTERS[best.type]?.undead) dmg = Math.round(dmg * 1.45);
+		const move = moveOf(wt, dir, best.hp / best.maxHp, this.sneak && !best.chasing);
+		dmg = Math.round(dmg * move.dmg * saddle.dmg);
+		if (move.note) ui.log(`${move.note}!`, 'gold');
 		// Milestone #23: Poise / Stance-Break & Riposte / Visceral
-		const poiseDmg = (dir === 'chop' ? 26 : 14) * (S.souls.covenant === 'hollowWatch' ? 1.25 : 1) * boost.poise();
+		const poiseDmg = (dir === 'chop' ? 26 : 14) * (S.souls.covenant === 'hollowWatch' ? 1.25 : 1) * boost.poise() * move.poise;
 		best.maxPoise ??= best.boss ? 90 : 40;
 		best.poise = (best.poise ?? best.maxPoise) - poiseDmg;
 		if ((best.staggered ?? 0) > 0) {
@@ -325,14 +339,39 @@ export const combatMethods = {
 		audio.sfx(crit ? 'crit' : 'hit');
 		this.spawnFloat(best.x, best.y + best.size * 0.9, best.z, crit ? `${dmg}!` : String(dmg), crit ? 'crit' : '');
 		ui.log(`${mods.label}: you ${sneakBonus ? 'BACKSTAB ' : crit ? 'CRITICALLY ' : ''}hit ${best.name} for ${dmg}.`, crit ? 'gold' : '');
-		const kx = best.x + (best.x - this.px) * 0.12;
-		const kz = best.z + (best.z - this.pz) * 0.12;
+		const kx = best.x + (best.x - this.px) * move.knock;
+		const kz = best.z + (best.z - this.pz) * move.knock;
 		if (!this.blocked(kx, kz, R_MON, best.y)) {
 			best.x = kx;
 			best.z = kz;
 		}
 		best.pacified = false;
+		best.bleed += move.bleed;
+		if (move.mana) p.mp = Math.min(maxMp(p), p.mp + move.mana);
+		if (best.role === 'shield' && !sneakBonus && (best.staggered ?? 0) <= 0) {
+			if (move.breaksShield) {
+				best.role = null;
+				best.name = best.name.replace(`${ROLE_TITLE.shield} `, '');
+				this.spawnFloat(best.x, best.y + best.size + 0.5, best.z, 'SHIELD BROKEN', 'gold');
+			} else {
+				dmg = guarded(dmg);
+				audio.sfx('parry');
+				ui.log(`The ${best.name} takes it on the shield. A mace, an axe chop or a broken stance gets past.`, 'info');
+			}
+		}
 		this.hurtMonster(best, dmg);
+		if (move.sweep) {
+			const other = this.monsters.find((m) => {
+				if (m === best) return false;
+				const d = Math.hypot(m.x - this.px, m.z - this.pz);
+				return d < w.reach! + 0.35 + saddle.reach && d > 0.01 && Math.acos(Math.max(-1, Math.min(1, ((m.x - this.px) * fx + (m.z - this.pz) * fz) / d))) < 1.2;
+			});
+			if (other) {
+				const swept = Math.max(1, Math.round(dmg * move.sweep));
+				this.spawnFloat(other.x, other.y + other.size, other.z, String(swept), '');
+				this.hurtMonster(other, swept);
+			}
+		}
 	},
 
 	cast(this: Game): void {
@@ -436,7 +475,7 @@ export const combatMethods = {
 					this.spawnFloat(m.x, m.y + m.size, m.z, String(dmg), 'info');
 					ui.log(`${sp.name} strikes ${m.name} for ${dmg}.`, 'info');
 					if (sp.effect === 'drain') p.hp = Math.min(maxHp(p), p.hp + Math.ceil(dmg * 0.5));
-					this.hurtMonster(m, dmg);
+					this.hurtMonster(m, this.afflict(m, sp.element, dmg));
 					hit = true;
 				}
 			}
@@ -548,9 +587,22 @@ export const combatMethods = {
 				this.spawnFloat(m.x, m.y + m.size, m.z, String(dd), pr.arrow ? '' : 'info');
 				ui.log(`${pr.arrow ? 'Arrow' : 'Spell'} hits ${m.name} for ${dd}.`, 'info');
 				if (pr.drain) S.player.hp = Math.min(maxHp(S.player), S.player.hp + Math.ceil(dd * 0.45));
-				this.hurtMonster(m, dd);
+				const timed = pr.arrow && m.role === 'shield' && (m.staggered ?? 0) <= 0 && !pr.area ? guarded(dd) : dd;
+				if (rxn.stun) m.staggered = Math.max(m.staggered ?? 0, 2);
+				this.hurtMonster(m, this.afflict(m, pr.element, timed));
 			}
 		}
+	},
+
+	/** what the element leaves behind; returns the damage as the footing alters it */
+	afflict(this: Game, m: Monster, element: Element, dmg: number): number {
+		const foot = this.tileAt(m.x, m.z);
+		const a = afterburn(element, (foot === T.WATER || foot === T.KELP) && m.flyH <= 0);
+		if (a.burn) m.burn = a.burn;
+		if (a.chill) m.chill = a.chill;
+		if (a.stun) m.staggered = Math.max(m.staggered ?? 0, a.stun);
+		if (a.word) this.spawnFloat(m.x, m.y + m.size + 0.3, m.z, a.word, 'info');
+		return Math.max(1, Math.round(dmg * a.mult));
 	},
 
 	hurtMonster(this: Game, m: Monster, dmg: number): void {
@@ -564,9 +616,23 @@ export const combatMethods = {
 		}
 		m.flash = 0.14;
 		m.pulse = 0.18;
+		// cutting down someone who has given up is remembered
+		if (m.yielded) {
+			m.yielded = false;
+			const guilt = sin('violence');
+			if (guilt) ui.log(guilt, 'bad');
+		}
 		m.chasing = true;
 		m.pacified = false;
-		if (m.hp > 0) return;
+		if (m.hp > 0) {
+			if (yields(m.type, m.key, m.hp, m.maxHp, m.boss) && !(m.burn! > 0) && m.bleed <= 0 && S.loc.kind === 'dungeon') {
+				m.yielded = true;
+				m.chasing = false;
+				m.pacified = true;
+				ui.log(`The ${m.name} throws down their arms! Press E to take a ransom or let them go.`, 'gold');
+			}
+			return;
+		}
 		const p = S.player;
 		const idx = this.monsters.indexOf(m);
 		if (idx >= 0) this.monsters.splice(idx, 1);
@@ -594,9 +660,18 @@ export const combatMethods = {
 			const deed = awardDeed(S.progression, `Slew ${m.name}`);
 			if (deed) ui.log(deed, 'gold');
 		}
+		if (m.boss && S.loc.kind === 'dungeon' && !m.key.includes(':add')) {
+			const st = dstate(S.loc.id);
+			if (S.loc.id === `daily_${today()}` && !st.cleared) {
+				const prize = dailyPrize(p.lvl);
+				p.gold += prize;
+				ui.log(`The day’s trial is yours! (+${prize}g)`, 'gold');
+			}
+			st.cleared ??= S.day;
+		}
 		if (S.loc.kind === 'dungeon') dstate(S.loc.id).killed.push(m.key);
 		else this.markGone(m.key);
-		ui.log(`The ${m.name} dies. (+${m.xp} xp)`, 'good');
+		ui.log(`The ${m.name.replace(/^The /, '')} dies. (+${m.xp} xp)`, 'good');
 		const lv = gainXp(p, m.xp);
 		if (lv.length) audio.sfx('levelup');
 		lv.forEach((s) => ui.log(s, 'gold'));
@@ -648,6 +723,30 @@ export const combatMethods = {
 			ui.log('Ambush defeated! Head east to the exit to continue your journey.', 'good');
 		}
 		this.refreshHud();
+	},
+
+	/** settle with one who has yielded: their purse, or their freedom */
+	spare(this: Game, m: Monster, ransom: boolean): void {
+		const i = this.monsters.indexOf(m);
+		if (i < 0) return;
+		this.monsters.splice(i, 1);
+		this.view.removeSprite(m.sprite);
+		recordTakedown(S.stealth, false, m.name, m.x, m.z);
+		if (S.loc.kind === 'dungeon') dstate(S.loc.id).killed.push(m.key);
+		const xp = Math.round(m.xp * (ransom ? 0.6 : 1));
+		gainXp(S.player, xp).forEach((s) => ui.log(s, 'gold'));
+		if (ransom) {
+			const gold = ransomFor(m.xp);
+			S.player.gold += gold;
+			audio.sfx('coin');
+			ui.log(`The ${m.name} buys their life for ${gold}g and runs. (+${xp} xp)`, 'good');
+		} else {
+			const town = this.curSettlement();
+			S.society.regionRep[town.region] = (S.society.regionRep[town.region] ?? 0) + 2;
+			ui.log(`You let the ${m.name} go. Word of your mercy travels. (+${xp} xp, +2 standing)`, 'good');
+		}
+		this.refreshHud();
+		save();
 	},
 
 	die(this: Game): void {
@@ -704,9 +803,19 @@ export const combatMethods = {
 			}
 			ui.log('Your rune bursts into blinding smoke!', 'gold');
 		}
+		// a brute's blow throws you back
+		if (m.role === 'brute' && !this.blocking) {
+			const d = Math.hypot(this.px - m.x, this.pz - m.z) || 1;
+			const nx = this.px + ((this.px - m.x) / d) * 0.6;
+			const nz = this.pz + ((this.pz - m.z) / d) * 0.6;
+			if (!this.blocked(nx, nz, R_MON, this.py)) {
+				this.px = nx;
+				this.pz = nz;
+			}
+		}
 		ui.hurt();
 		audio.sfx('hurt');
-		ui.log(`The ${m.name} hits you for ${dmg}${this.blocking ? ' (blocked)' : ''}.`, 'bad');
+		ui.log(`The ${m.name.replace(/^The /, '')} hits you for ${dmg}${this.blocking ? ' (blocked)' : ''}.`, 'bad');
 		if (dmg >= 5 && Math.random() < 0.25) {
 			const limbMsg = damagePlayerLimb(S.limbs, dmg);
 			if (limbMsg) ui.log(limbMsg, 'bad');

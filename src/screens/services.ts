@@ -1,4 +1,5 @@
 import { localGuild } from '../guilds';
+import { BOMB_PRICE, SNARE_PRICE } from '../game/skirmish';
 import { BOAT_COST } from '../game/boating';
 import { priceBonus } from '../perks';
 import { boost } from '../skilltree';
@@ -72,7 +73,13 @@ export function shop(kind: 'smith' | 'alch') {
 		if (kind === 'smith') {
 			const pickPrice = Math.max(4, Math.round(12 * bm));
 			const arrowPrice = Math.max(4, Math.round(10 * bm));
+			const ware = (name: string, what: string, base: number, give: () => void) => {
+				const price = Math.max(4, Math.round(base * bm));
+				return h('div', { class: 'row' }, h('div', { class: 'n' }, h('div', null, name), h('div', { class: 'd' }, what)), h('span', { class: 'p' }, `${price}g`), btn('Buy', () => { if (p.gold < price) return; p.gold -= price; give(); useSkill(p, 'mercantile', 1); audio.sfx('coin'); hooks.refresh(); ui.rerender(render); }, p.gold < price));
+			};
 			buy.append(
+				ware('Bomb', 'Lobbed with 8; catches you too if close', BOMB_PRICE, () => void (p.bombs = (p.bombs ?? 0) + 1)),
+				ware('Snare', 'Set with 9 underground or in the wild', SNARE_PRICE, () => void (p.snares = (p.snares ?? 0) + 1)),
 				h(
 					'div',
 					{ class: 'row' },

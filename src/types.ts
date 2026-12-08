@@ -68,6 +68,7 @@ export const T = {
 	RAIL: 68,
 	PLAZA: 66,
 	ALLEY: 67,
+	PLATE: 69,
 } as const;
 
 export const isSolid = (t: number) =>
@@ -261,6 +262,8 @@ export interface Player {
 	activeSpell: string;
 	kills: number;
 	lockpicks: number;
+	bombs?: number;
+	snares?: number;
 	arrows: number;
 	affliction: Affliction;
 	afflictionDay: number;

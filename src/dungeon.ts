@@ -27,6 +27,10 @@ export interface FloorData {
 	leverLinks: Record<number, number[]>; // lever tile idx -> portcullis tile indices
 	teleports: Record<number, { x: number; y: number }>; // teleport tile idx -> destination
 	puzzle?: Puzzle;
+	shape?: 'flooded' | 'library' | 'collapsing';
+	/** a rope down two floors */
+	shaft?: number;
+	captive?: { x: number; y: number };
 }
 
 interface Room {

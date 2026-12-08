@@ -178,7 +178,7 @@ export const ui = {
 		const wt = `${carryWeight(p)}/${Math.round(maxCarryWeight(p))}kg`;
 		$('gp').textContent = `HP ${Math.ceil(p.hp)}/${mh} · MP ${Math.floor(p.mp)}/${mm} · AC ${armorOf(p)} · ${p.gold}g${bty}`;
 		const active = p.spells?.find((s) => s.id === p.activeSpell) ?? p.spells?.[0];
-		$('sp').textContent = `${active ? `${active.name} (${spellManaCost(active, p)}MP)` : ''} · Arr:${p.arrows} · Picks:${p.lockpicks} · Party:${S.companions.length} · Wt:${wt}`;
+		$('sp').textContent = `${active ? `${active.name} (${spellManaCost(active, p)}MP)` : ''} · Arr:${p.arrows} · Picks:${p.lockpicks}${p.bombs ? ` · Bombs:${p.bombs}` : ''}${p.snares ? ` · Snares:${p.snares}` : ''} · Party:${S.companions.length} · Wt:${wt}`;
 		const curSet = S.world.settlements.find((s) => s.id === S.settlementId);
 		const cal = localCalendar(S.world, curSet, S.day);
 		const wx = weatherLabel ? ` · ${weatherLabel}` : '';

@@ -40,7 +40,7 @@ test('set pieces never cut off a monster, chest or stair', () => {
 			data.ents.forEach((e, i) => assert.equal(e.i, i));
 			if (data.puzzle) {
 				puzzles++;
-				assert.deepEqual([...data.puzzle.marks].sort(), [1, 2, 3]);
+				if (data.puzzle.kind === 'runes') assert.deepEqual([...data.puzzle.marks].sort(), [1, 2, 3]);
 				assert.ok(open.has(data.puzzle.chest.y * w + data.puzzle.chest.x));
 			}
 			guards += data.ents.filter((e) => e.elite).length;

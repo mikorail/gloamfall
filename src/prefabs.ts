@@ -13,9 +13,11 @@ export interface PrefabRoom {
 }
 
 export interface Puzzle {
-	/** tile indices of the three stones */
+	/** runes woken in order, crystals all set alight, or two plates held down at once */
+	kind: 'runes' | 'lights' | 'plates';
+	/** tile indices of the stones, crystals or plates */
 	stones: number[];
-	/** how many marks each bears; they wake from fewest to most */
+	/** runes: how many marks each bears, woken from fewest to most. lights: which burn at first */
 	marks: number[];
 	chest: { x: number; y: number };
 }
@@ -64,8 +66,11 @@ export function dressFloor(def: DungeonDef, floor: number, data: FloorData, room
 			const j = rng.int(0, i);
 			[marks[i], marks[j]] = [marks[j], marks[i]];
 		}
-		data.puzzle = { stones: spots.map(([x, y]) => y * w + x), marks, chest: { x: chest[0], y: chest[1] } };
-		for (const i of data.puzzle.stones) t[i] = T.RUNESTONE;
+		const kind = (['runes', 'lights', 'plates'] as const)[hash(def.id, floor, 'riddle') % 3];
+		const stones = spots.slice(0, kind === 'plates' ? 2 : 3).map(([x, y]) => y * w + x);
+		const lit = hash(def.id, floor, 'lit') % 7;
+		data.puzzle = { kind, stones, marks: kind === 'lights' ? [0, 1, 2].map((i) => (lit >> i) & 1) : marks, chest: { x: chest[0], y: chest[1] } };
+		for (const i of stones) t[i] = kind === 'plates' ? T.PLATE : kind === 'lights' ? T.CRYSTAL : T.RUNESTONE;
 		taken.add(chest[1] * w + chest[0]);
 		middle.splice(middle.indexOf(r), 1);
 		break;
@@ -100,5 +105,45 @@ export function dressFloor(def: DungeonDef, floor: number, data: FloorData, room
 			const guard: EntDef = { i: data.ents.length, kind: 'monster', x: at.x, y: at.y, elev: at.elev, type: def.bossType ?? rng.pick(pool), level: level + 1, elite: true, bossName: `${rng.pick(NAMES)} ${rng.pick(EPITHETS)}` };
 			data.ents.push(guard);
 		}
+	}
+
+	shapeFloor(def, floor, data, rooms, taken);
+}
+
+/** some floors are drowned, stacked with shelves or coming down; and some have a way down or a captive */
+function shapeFloor(def: DungeonDef, floor: number, data: FloorData, rooms: PrefabRoom[], taken: Set<number>): void {
+	const rng = new RNG(hash('shape', def.id, floor));
+	const { w, t } = data.map;
+	const free = (x: number, y: number) => t[y * w + x] === T.FLOOR && !taken.has(y * w + x);
+	const inner = rooms.slice(1);
+	const roll = rng.int(0, 7);
+	if (roll === 0 && def.theme !== 'fire') {
+		data.shape = 'flooded';
+		for (const r of inner) {
+			if (!rng.chance(0.6)) continue;
+			for (let y = r.y + 1; y < r.y + r.h - 1; y++) for (let x = r.x + 1; x < r.x + r.w - 1; x++) if (free(x, y)) t[y * w + x] = T.WATER;
+		}
+	} else if (roll === 1) {
+		data.shape = 'library';
+		// shelves keep two tiles off the walls, so there is always a way round
+		for (const r of inner.filter((r) => r.w >= 7 && r.h >= 7)) {
+			for (let y = r.y + 2; y < r.y + r.h - 2; y += 2) {
+				const gap = r.x + 2 + rng.int(0, r.w - 5);
+				for (let x = r.x + 2; x < r.x + r.w - 2; x++) if (x !== gap && free(x, y)) t[y * w + x] = T.BOOKSHELF;
+			}
+		}
+	} else if (roll === 2) data.shape = 'collapsing';
+	const spot = (r: PrefabRoom) => (free(r.x + (r.w >> 1), r.y + (r.h >> 1)) ? { x: r.x + (r.w >> 1), y: r.y + (r.h >> 1) } : null);
+	if (floor + 2 < def.floors && rng.chance(0.6) && inner.length) {
+		const at = spot(inner[rng.int(0, inner.length - 1)]);
+		if (at) {
+			data.shaft = at.y * w + at.x;
+			t[data.shaft] = T.ROPE;
+			taken.add(data.shaft);
+		}
+	}
+	if (rng.chance(0.4) && inner.length) {
+		const at = spot(inner[rng.int(0, inner.length - 1)]);
+		if (at && at.y * w + at.x !== data.shaft) data.captive = at;
 	}
 }

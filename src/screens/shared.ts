@@ -1,4 +1,5 @@
 import { type Npc } from '../npc';
+import type { DungeonDef } from '../types';
 import { type TravelMode, type TravelPace } from '../overworld';
 import { newPlayer } from '../player';
 import { S } from '../state';
@@ -24,6 +25,7 @@ export const hooks = {
 	/** puts an exile outside the walls */
 	expel: () => {},
 	reloadTown: () => {},
+	delve: (_def: DungeonDef) => {},
 	/** takes up the game just loaded from a slot or file */
 	reloadSaved: () => {},
 	syncCompanions: () => {},

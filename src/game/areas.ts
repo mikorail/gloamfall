@@ -1,3 +1,4 @@
+import { squatters } from '../lairs';
 import { stepTaken } from '../tutorial';
 import { pastOf } from '../ruins';
 import { audio } from '../audio';
@@ -233,6 +234,15 @@ export const areasMethods = {
 				this.spawnChest(e.x + 0.5, e.elev ?? 0, e.y + 0.5, key, e.level, st.opened.includes(key), hash(def.id, floor, e.i), undefined, !!e.locked && !st.opened.includes(key));
 			}
 		}
+		if (st.cleared !== undefined) {
+			const moved = squatters(fd.ents, floor, S.day - st.cleared).filter((s) => !st.killed.includes(s.key));
+			for (const s of moved) this.spawnMonster(s.ent, s.key, def.theme);
+			if (moved.length && floor === 0) ui.log('Others have moved in since you were here.', 'bad');
+		}
+		this.placeCaptive();
+		this.lit = fd.puzzle?.kind === 'lights' ? fd.puzzle.marks.map(Boolean) : [];
+		this.rockfall = null;
+		if (fd.shape) ui.log(fd.shape === 'flooded' ? 'Water stands in the halls here.' : fd.shape === 'library' ? 'Shelves on shelves, in rows: a buried library.' : 'The roof groans. This floor is coming down.', 'info');
 		if (floor === def.floors - 1) {
 			for (const q of S.quests) {
 				if ((q.kind === 'retrieve' || q.kind === 'main') && q.dungeon === def.id && !q.done) {
