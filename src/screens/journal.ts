@@ -1,0 +1,95 @@
+import { STEPS, nextStep, stepsDone } from '../tutorial';
+import { goalOfQuest, pinKey, placeOf, togglePin } from '../guide';
+import { heardScreen } from './records';
+import { MASTERY, rank } from '../perks';
+import { cultureOf, localCalendar } from '../culture';
+import { nextMainQuest } from '../quests';
+import { GUILD_INFO, guildRankName } from '../society';
+import { S, save } from '../state';
+import type { GuildId } from '../types';
+import { h, ui } from '../ui';
+import { hooks, btn } from './shared';
+
+// ---------- journal + culture + cookbook ----------
+export function journal() {
+	ui.panel(
+		(b) => {
+			const curSet = S.world.settlements.find((s) => s.id === S.settlementId);
+			const cal = localCalendar(S.world, curSet, S.day);
+			const cu = cultureOf(S.world, curSet);
+			b.append(
+				h('h2', null, `Journal — ${cal.text} (${cu.name} Calendar)`),
+				cal.feast ? h('div', { class: 'gold', style: 'margin-bottom:8px' }, `★ Feast Day: ${cal.feast.name} — ${cal.feast.text}`) : '',
+				h('div', { class: 'dim', style: 'margin-bottom:8px' }, `Local Culture: ${cu.name} (${cu.species}) · Food: ${cu.food.join(', ')} · Dress: ${cu.dress} · Values: ${cu.values}`),
+			);
+			const mq = nextMainQuest();
+			if (mq) {
+				b.append(
+					h(
+						'div',
+						{ class: 'row' },
+						h('div', { class: 'n' }, h('div', { class: 'gold' }, `Main Quest Available: ${mq.title}`), h('div', { class: 'd' }, mq.desc)),
+						btn('Accept', () => {
+							S.quests.push(mq);
+							save();
+							ui.log(`Main Quest begun: ${mq.title}`, 'gold');
+							journal();
+						}),
+					),
+				);
+			} else if (S.mainAct >= 5) {
+				b.append(h('div', { class: 'good', style: 'margin-bottom:8px' }, 'The Pale Sovereign is vanquished. The Seal of Gloamfall stands whole.'));
+			}
+
+			if (S.tutorial && stepsDone() < STEPS.length) {
+				b.append(
+					h('h3', null, `First steps (${stepsDone()}/${STEPS.length})`),
+					...STEPS.map((st) => h('div', { class: S.tutorial!.includes(st.id) ? 'good' : st === nextStep() ? 'gold' : 'dim' }, `${S.tutorial!.includes(st.id) ? '✓' : '·'} ${st.title} (${st.pay}g)${st === nextStep() ? ` — ${st.hint}` : ''}`)),
+				);
+			}
+			const titles = (Object.keys(MASTERY) as (keyof typeof MASTERY)[]).flatMap((id) => {
+				const m = MASTERY[id]!;
+				return m.names.slice(0, rank(id)).map((name) => `${name} (${m.each})`);
+			});
+			b.append(h('h3', null, `Masteries (${titles.length})`), h('div', { class: 'dim' }, titles.length ? titles.join(' · ') : 'A skill grants its first mastery at 25.'));
+			const pins = (S.pins ?? []).flatMap((p) => (placeOf(p) ? [{ p, at: placeOf(p)! }] : []));
+			if (pins.length) {
+				b.append(
+					h('h3', null, 'Pinned places'),
+					...pins.map(({ p, at }) =>
+						h('div', { class: 'row' }, h('div', { class: 'n' }, at.name),
+							btn(S.tracked === pinKey(p) ? 'Following' : 'Follow', () => { S.tracked = pinKey(p); save(); hooks.refresh(); journal(); }, false, S.tracked === pinKey(p) ? 'sel' : ''),
+							btn('Remove', () => { togglePin(p); save(); hooks.refresh(); journal(); }),
+						),
+					),
+				);
+			}
+			b.append(h('div', { class: 'pills' }, btn('Talk journal', () => heardScreen())));
+			b.append(h('h3', null, 'Active Quests'));
+			if (!S.quests.length) b.append(h('div', { class: 'dim' }, 'No active contracts. Visit any Guild Hall or Temple.'));
+			for (const q of S.quests)
+				b.append(
+					h(
+						'div',
+						{ class: 'row' },
+						h('div', { class: 'n' }, h('div', { class: q.kind === 'main' ? 'gold' : '' }, q.title), h('div', { class: 'd' }, [q.desc, q.stops?.length ? `Next: ${S.world.settlements.find((s) => s.id === q.stops![0])?.name}.` : '', ...(q.clues ?? []), q.origin ? `Paid at ${S.world.settlements.find((s) => s.id === q.origin)?.name}.` : ''].filter(Boolean).join(' '))),
+						h('span', { class: q.done ? 'good' : 'dim' }, q.done ? 'Complete — turn in' : `${q.have}/${q.need}`),
+						goalOfQuest(q) ? btn(S.tracked === q.id ? 'Following' : 'Follow', () => { S.tracked = S.tracked === q.id ? undefined : q.id; save(); hooks.refresh(); journal(); }, false, S.tracked === q.id ? 'sel' : '') : '',
+					),
+				);
+
+			b.append(h('h3', null, 'Guilds & Standing'));
+			for (const gid of ['fighters', 'mages', 'thieves', 'temple'] as GuildId[]) {
+				const gs = S.society.guilds[gid];
+				b.append(h('div', { class: 'dim' }, `${GUILD_INFO[gid].name}: ${guildRankName(S.society, gid)} (Rep ${gs.rep})`));
+			}
+			b.append(
+				h('div', { class: 'dim', style: 'margin-top:6px' }, `Bounty: ${S.society.bounty}g · Bank: ${S.society.bank.balance}g · Loan: ${S.society.bank.loan}g · Houses: ${S.society.houses.length} · Party: ${S.companions.length}`),
+				h('h3', null, `Cookbook (${S.cookbook.length} recipes)`),
+				h('div', { class: 'dim' }, S.cookbook.length ? S.cookbook.join(' · ') : 'No dishes cooked yet. Press V or visit an Inn hearth.'),
+			);
+			b.append(h('div', { class: 'foot' }, btn('Close', () => ui.close())));
+		},
+		{ onClose: () => hooks.resume() },
+	);
+}
