@@ -4,6 +4,7 @@ import { STEPS } from './tutorial';
 import { showKeyHelp } from './keys';
 import { earned } from './perks';
 import { boost } from './skilltree';
+import { tickSaga } from './saga';
 import { speedBonus } from './perks';
 import { tickTimes } from './worldlife';
 import type { CultureRite } from './types';
@@ -756,6 +757,7 @@ export class Game {
 		const lwNews = tickLivingWorld(S.livingWorld, S.world, S.day);
 		if (lwNews) ui.log(lwNews, 'info');
 		for (const line of tickTimes()) ui.log(line, 'bad');
+		for (const n of tickSaga()) ui.log(n.text, n.good ? 'good' : 'bad');
 		const survWarn = tickSurvival(S.empire.survival, dt, this.wild?.climate ?? this.curSettlement().climate);
 		if (survWarn && Math.random() < 0.02) ui.log(survWarn, 'bad');
 		const ts = timeScaleForStealth(S.stealth);

@@ -7,7 +7,7 @@ import { RNG, hash } from './rng';
 import { S } from './state';
 import type { DungeonDef, Quest, Settlement, Suspect } from './types';
 
-export type JobKind = 'delivery' | 'smuggle' | 'escort' | 'hunt' | 'case' | 'relic' | 'cull';
+export type JobKind = 'delivery' | 'smuggle' | 'escort' | 'hunt' | 'case' | 'relic' | 'cull' | 'murder';
 
 /** tracks to find before a hunted beast's lair is known */
 export const TRACKS = 3;
@@ -175,6 +175,31 @@ function investigation(id: string, from: Settlement, rng: RNG): Quest {
 	};
 }
 
+/** two of three were where they say, and someone saw them there; the third was not */
+function murder(id: string, from: Settlement, rng: RNG): Quest {
+	const places = [...HAUNTS];
+	const names = [...FIRST];
+	const marks = [...MARKS];
+	const draw = (list: string[]) => list.splice(rng.int(0, list.length - 1), 1)[0];
+	const suspects: Suspect[] = shuffled(
+		[true, false, false].map((guilty) => ({ name: `${draw(names)} ${rng.pick(LAST)}`, mark: draw(marks), haunt: draw(places), alibi: draw(places), guilty })),
+		rng,
+	);
+	const dead = `${draw(names)} ${rng.pick(LAST)}`;
+	return {
+		...base(id, from, 'case'),
+		murder: true,
+		suspects,
+		crime: `the killing of ${dead}`,
+		need: CLUES + 1,
+		title: `The death of ${dead}`,
+		desc: `${dead} was killed after dark. Three people had cause, and each says they were elsewhere. Ask around town who was seen, then name the killer at the notice board.`,
+		rewardGold: 260,
+		rewardXp: 180,
+		rewardRep: 18,
+	};
+}
+
 export function makeJob(kind: JobKind, id: string, from: Settlement, seed: number): Quest | null {
 	const rng = new RNG(seed);
 	if (kind === 'delivery' || kind === 'smuggle') return errand(id, from, rng, kind);
@@ -182,6 +207,7 @@ export function makeJob(kind: JobKind, id: string, from: Settlement, seed: numbe
 	if (kind === 'hunt') return hunt(id, from, rng);
 	if (kind === 'relic') return lostRelic(id, from, rng);
 	if (kind === 'cull') return cull(id, from, rng);
+	if (kind === 'murder') return murder(id, from, rng);
 	return investigation(id, from, rng);
 }
 
@@ -190,7 +216,7 @@ const taken = (id: string) => S.done.includes(id) || S.quests.some((q) => q.id =
 /** the notices pinned up in a town today */
 export function notices(from: Settlement, day: number): Quest[] {
 	const rng = new RNG(hash('notices', from.id, day));
-	const kinds = shuffled<JobKind>(['delivery', 'smuggle', 'escort', 'hunt', 'case', 'relic', 'cull'], rng).slice(0, 5);
+	const kinds = shuffled<JobKind>(['delivery', 'smuggle', 'escort', 'hunt', 'case', 'relic', 'cull', 'murder'], rng).slice(0, 5);
 	return kinds.flatMap((k, i) => {
 		const q = makeJob(k, `n${day}_${from.id}_${i}`, from, hash('notice', from.id, day, i));
 		return q && !taken(q.id) ? [q] : [];
@@ -287,6 +313,10 @@ export function bossSlain(dungeon: string): Quest[] {
 }
 
 const clueLine = (q: Quest, k: number) => {
+	if (q.murder) {
+		const seen = q.suspects!.filter((s) => !s.guilty)[k];
+		return `${seen.name} was at ${seen.alibi} when it happened. I saw them there myself.`;
+	}
 	const guilty = q.suspects!.find((s) => s.guilty)!;
 	return k === 0 ? `Whoever it was had ${guilty.mark}. I saw that much.` : `I saw someone hurry off toward ${guilty.haunt}, where they spend their days.`;
 };

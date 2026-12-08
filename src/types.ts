@@ -272,10 +272,17 @@ export interface Suspect {
 	mark: string;
 	haunt: string;
 	guilty: boolean;
+	/** where they say they were, in a killing */
+	alibi?: string;
 }
 
 export interface Quest {
 	id: string;
+	/** the day a rival gets to the prize, and whether you have heard they are close */
+	due?: number;
+	warned?: boolean;
+	/** a case settled by whose account of the night holds up */
+	murder?: boolean;
 	kind: 'slay' | 'retrieve' | 'deliver' | 'gather' | 'bounty' | 'main' | 'chain' | 'escort' | 'hunt' | 'case';
 	/** the town that asked, where pay is collected */
 	origin?: string;

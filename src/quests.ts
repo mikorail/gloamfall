@@ -2,19 +2,18 @@ import { REAGENTS } from './items';
 import { MONSTERS, POOLS } from './monsters';
 import { RNG, hash } from './rng';
 import { S } from './state';
+import { chapter } from './saga';
 import type { GuildId, Quest } from './types';
 
 const RELICS = ['Idol', 'Chalice', 'Reliquary', 'Signet', 'Codex', 'Crown', 'Tome', 'Censer'];
 const OWNERS = ['Saint Orrin', 'the Pale King', 'Vessa the Lost', 'House Harrowmere', 'the Ashen Choir', 'Archmage Vey'];
 
-export const MAIN_QUESTS: Omit<Quest, 'have' | 'done'>[] = [
+export const MAIN_QUESTS: Omit<Quest, 'have' | 'done' | 'title' | 'desc'>[] = [
 	{
 		id: 'mq_1',
 		kind: 'main',
 		mainAct: 1,
 		dungeon: 'crypt',
-		title: 'I. The Fractured Seal',
-		desc: 'The royal courier reports dark tremors beneath Mossgrave Crypt. Recover the First Seal Shard from its deepest hall.',
 		need: 1,
 		rewardGold: 150,
 		rewardXp: 90,
@@ -25,8 +24,6 @@ export const MAIN_QUESTS: Omit<Quest, 'have' | 'done'>[] = [
 		kind: 'main',
 		mainAct: 2,
 		dungeon: 'caves',
-		title: 'II. Echoes in the Dark',
-		desc: 'Goblin raiders carried the Second Seal Shard into Hollowfang Caves. Descend and reclaim it.',
 		need: 1,
 		rewardGold: 260,
 		rewardXp: 150,
@@ -37,8 +34,6 @@ export const MAIN_QUESTS: Omit<Quest, 'have' | 'done'>[] = [
 		kind: 'main',
 		mainAct: 3,
 		dungeon: 'cistern',
-		title: 'III. The Drowned Covenant',
-		desc: 'A traitor hid the Third Seal Shard in the Sunken Cisterns of Vael. Travel there on the Overworld map (O) and seize it.',
 		need: 1,
 		rewardGold: 380,
 		rewardXp: 220,
@@ -49,8 +44,6 @@ export const MAIN_QUESTS: Omit<Quest, 'have' | 'done'>[] = [
 		kind: 'main',
 		mainAct: 4,
 		dungeon: 'forge',
-		title: 'IV. Reforge the Ward',
-		desc: 'Carry the three shards to Cindermaw Forge and defeat its guardian to temper the Sovereign Seal.',
 		need: 1,
 		rewardGold: 520,
 		rewardXp: 320,
@@ -61,8 +54,6 @@ export const MAIN_QUESTS: Omit<Quest, 'have' | 'done'>[] = [
 		kind: 'main',
 		mainAct: 5,
 		dungeon: 'glacier',
-		title: 'V. The Pale Sovereign',
-		desc: 'Enter Rimeheart Vault in the frozen north, shatter the Pale Sovereign, and restore the province of Gloamfall.',
 		need: 1,
 		rewardGold: 1200,
 		rewardXp: 650,
@@ -79,8 +70,8 @@ export function nextMainQuest(): Quest | null {
 	const d = dList.find((x) => x.id === def.dungeon) ?? dList[S.mainAct % dList.length];
 	return {
 		...def,
+		...chapter(def.mainAct!, d.name),
 		dungeon: d.id,
-		desc: d.id === def.dungeon ? def.desc : `${def.desc} (Located at ${d.name})`,
 		have: 0,
 		done: false,
 	};

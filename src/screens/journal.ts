@@ -9,6 +9,8 @@ import { S, save } from '../state';
 import type { GuildId, Quest } from '../types';
 import { h, ui } from '../ui';
 import { hooks, btn } from './shared';
+import { victoryScreen } from './title';
+import { rivalName, saga, storyMoved, villain, villainStage } from '../saga';
 
 const FILTERS: Record<string, (q: Quest) => boolean> = {
 	All: () => true,
@@ -40,6 +42,7 @@ export function journal() {
 						h('div', { class: 'n' }, h('div', { class: 'gold' }, `Main Quest Available: ${mq.title}`), h('div', { class: 'd' }, mq.desc)),
 						btn('Accept', () => {
 							S.quests.push(mq);
+							storyMoved();
 							save();
 							ui.log(`Main Quest begun: ${mq.title}`, 'gold');
 							journal();
@@ -47,8 +50,11 @@ export function journal() {
 					),
 				);
 			} else if (S.mainAct >= 5) {
-				b.append(h('div', { class: 'good', style: 'margin-bottom:8px' }, 'The Pale Sovereign is vanquished. The Seal of Gloamfall stands whole.'));
+				b.append(h('div', { class: 'good', style: 'margin-bottom:8px' }, `${villain().replace(/^the /, 'The ')} is vanquished. The Seal stands whole.`));
 			}
+
+			if (villainStage()) b.append(h('div', { class: 'bad' }, `${villain().replace(/^the /, 'The ')} has grown stronger while you were elsewhere (${villainStage()} of 4). Move the main story on.`));
+			if (saga().myWins || saga().rivalWins) b.append(h('div', { class: 'dim' }, `Your rival ${rivalName()}: you ${saga().myWins}, them ${saga().rivalWins}.`));
 
 			if (S.tutorial && stepsDone() < STEPS.length) {
 				b.append(
@@ -73,7 +79,7 @@ export function journal() {
 					),
 				);
 			}
-			b.append(h('div', { class: 'pills' }, btn('Talk journal', () => heardScreen())));
+			b.append(h('div', { class: 'pills' }, btn('Talk journal', () => heardScreen()), btn('Your chronicle', () => victoryScreen())));
 			b.append(h('h3', null, 'Active Quests'));
 			if (!S.quests.length) b.append(h('div', { class: 'dim' }, 'No active contracts. Visit any Guild Hall or Temple.'));
 			else b.append(h('div', { class: 'pills' }, ...Object.entries(FILTERS).map(([name, keep]) => btn(`${name} (${S.quests.filter(keep).length})`, () => { filter = name; journal(); }, false, filter === name ? 'sel' : ''))));
@@ -86,7 +92,7 @@ export function journal() {
 						'div',
 						{ class: 'row' },
 						h('div', { class: 'n' }, h('div', { class: q.kind === 'main' ? 'gold' : '' }, q.title), h('div', { class: 'd' }, [q.desc, q.stops?.length ? `Next: ${S.world.settlements.find((s) => s.id === q.stops![0])?.name}.` : '', ...(q.clues ?? []), q.origin ? `Paid at ${S.world.settlements.find((s) => s.id === q.origin)?.name}.` : ''].filter(Boolean).join(' '))),
-						h('span', { class: q.done ? 'good' : 'dim' }, q.done ? 'Complete — turn in' : `${q.have}/${q.need}`),
+						h('span', { class: q.done ? 'good' : 'dim' }, q.done ? 'Complete — turn in' : `${q.have}/${q.need}${q.due !== undefined ? ` · rival in ${Math.max(0, q.due - S.day)}d` : ''}`),
 						goalOfQuest(q) ? btn(S.tracked === q.id ? 'Following' : 'Follow', () => { S.tracked = S.tracked === q.id ? undefined : q.id; save(); hooks.refresh(); journal(); }, false, S.tracked === q.id ? 'sel' : '') : '',
 					),
 				);

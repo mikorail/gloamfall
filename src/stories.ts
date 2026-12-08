@@ -70,19 +70,103 @@ export const TALES: Tale[] = [
 			{ way: 'coin', label: 'Sell it', detail: 'It fetches a good price.', after: 'A dealer pays well and asks nothing.', deed: 'sold a dead carter’s heirloom from under his widow' },
 		],
 	},
+	{
+		id: 'well',
+		name: 'The Bitter Well',
+		hook: 'Children are sick, and the well tastes of iron.',
+		beats: [
+			['cull', 'Something may be fouling the water from below. Clear out what lives near the spring.'],
+			['delivery', 'A herbalist down the road may know the taint. Take them a flask.'],
+			['case', 'It is no accident: someone has been at the well by night.'],
+		],
+		ask: 'A tanner has been tipping vats upstream. He has five children of his own.',
+		choices: [
+			{ way: 'right', label: 'Have the vats moved', detail: 'The water clears; the tanner pays what he can.', after: 'The vats go downhill of the town. The water runs sweet.', deed: 'cleared the town well' },
+			{ way: 'coin', label: 'Take hush money', detail: 'The vats stay where they are.', after: 'You drink only ale on your way out.', deed: 'was paid to say nothing about the poisoned well' },
+		],
+	},
+	{
+		id: 'wake',
+		name: 'The Restless Wake',
+		hook: 'A burial has twice been dug up, and the family dare not sleep.',
+		beats: [
+			['murder', 'The family say the death itself was never looked into.'],
+			['relic', 'Something was buried with the dead that someone wants badly.'],
+			['cull', 'The diggers have friends in the dark. Put an end to them.'],
+		],
+		ask: 'The grave goods are in your hands. Where do they go?',
+		choices: [
+			{ way: 'right', label: 'Back into the earth', detail: 'The dead rest and the family thank you.', after: 'You fill in the grave yourself.', deed: 'laid a troubled grave to rest' },
+			{ way: 'coin', label: 'Into your pack', detail: 'The dead have no use for silver.', after: 'The family do not ask. They know.', deed: 'robbed the grave they were hired to guard' },
+		],
+	},
+	{
+		id: 'blood',
+		name: 'Blood at the Crossroads',
+		hook: 'Two killings in a month, and the town is ready to hang a stranger.',
+		beats: [
+			['murder', 'Find who did the first, before the crowd picks someone.'],
+			['murder', 'A second death, and the first answer does not cover it.'],
+			['delivery', 'The sworn account must reach the magistrate down the road.'],
+		],
+		ask: 'The account names a family the town depends on. Do you stand by it?',
+		choices: [
+			{ way: 'right', label: 'Swear to it', detail: 'The stranger goes free.', after: 'The stranger weeps. Doors close on the family.', deed: 'saved an innocent stranger from the rope' },
+			{ way: 'coin', label: 'Let the stranger hang', detail: 'The family are very grateful, in coin.', after: 'The crowd gets what it wanted.', deed: 'let an innocent hang for silver' },
+		],
+	},
 ];
+
+// ---------- service to a realm ----------
+const ERRANDS: Tale['beats'][] = [
+	[['cull', 'The roads must be safe before anything else.'], ['delivery', 'Sealed orders, for hands that can be trusted.'], ['case', 'Someone is selling what was in those orders.']],
+	[['relic', 'A token of the right to rule was lost. Bring it home.'], ['murder', 'A loyal officer is dead.'], ['delivery', 'Carry the truth of it to the garrisons.']],
+	[['delivery', 'Word must go to the outlying towns before the enemy’s does.'], ['cull', 'Deserters have gone to ground and prey on the farms.'], ['relic', 'The old treaty may yet stop a war, if it can be found.']],
+];
+
+export const realmTaleId = (realm: number) => `realm:${realm}`;
+export const realmOpen = (realm: number) => !S.done.includes(`tale:${realmTaleId(realm)}`);
+
+/** three errands for whoever rules, worded from the world's own records */
+export function realmTale(realm: number): Tale | undefined {
+	const r = S.world.states.find((s) => s.id === realm);
+	if (!r) return undefined;
+	const foe = S.world.states.find((s) => r.wars.includes(s.id));
+	return {
+		id: realmTaleId(realm),
+		name: `In the service of ${r.name}`,
+		hook: `${r.ruler} of ${r.name} has need of someone with no ties.${foe ? ` ${foe.name} is at war with them.` : ''}`,
+		beats: ERRANDS[hash(S.world.seed, 'errands', realm) % ERRANDS.length],
+		ask: `You now know enough to hurt ${r.ruler}. What do you do with it?`,
+		choices: [
+			{ way: 'right', label: `Swear to ${r.name}`, detail: 'No tolls at their borders again.', after: `${r.ruler} names you a friend of the realm.`, deed: `was sworn a friend of ${r.name}` },
+			{ way: 'coin', label: foe ? `Sell it to ${foe.name}` : 'Sell it to the highest bidder', detail: 'A great deal of money, and a closed door.', after: 'The money is counted out without a word.', deed: `sold the secrets of ${r.name}` },
+		],
+	};
+}
+
+export function startRealm(town: Settlement, realm: number): Quest | null {
+	const tale = realmTale(realm);
+	const q = tale && beatJob(town, tale, 0);
+	if (!q) return null;
+	S.done.push(`tale:${tale.id}`);
+	acceptJob(q);
+	return q;
+}
 
 /** each town has one story, the same on every visit */
 export const taleOf = (town: Settlement): Tale => TALES[hash(S.world.seed, 'tale', town.id) % TALES.length];
 export const taleOpen = (town: Settlement) => !S.done.includes(`tale:${town.id}`);
-export const taleById = (id: string) => TALES.find((t) => t.id === id);
+export const taleById = (id: string) => (id.startsWith('realm:') ? realmTale(Number(id.slice(6))) : TALES.find((t) => t.id === id));
 export const isLastBeat = (q: Quest) => !!q.tale && q.tale.step === (taleById(q.tale.id)?.beats.length ?? 0) - 1;
 
 /** the job for one beat; where the country offers nothing of that kind, another stands in */
 export function beatJob(town: Settlement, tale: Tale, step: number): Quest | null {
 	const [kind, line] = tale.beats[step];
+	// a town's story and its realm's errands may both be under way there
+	const tag = tale.id.startsWith('realm:') ? `r_${town.id}` : `t_${town.id}`;
 	for (const k of [kind, 'cull', 'delivery', 'case'] as JobKind[]) {
-		const q = makeJob(k, `t_${town.id}_${step}`, town, hash(S.world.seed, 'beat', town.id, step));
+		const q = makeJob(k, `${tag}_${step}`, town, hash(S.world.seed, 'beat', tale.id, town.id, step));
 		if (!q) continue;
 		// the title is left alone: relic chests are matched by it
 		q.desc = `${tale.name}, part ${step + 1} of ${tale.beats.length}. ${line} ${q.desc}`;
@@ -113,7 +197,9 @@ export function nextBeat(paid: Quest): Quest | null {
 /** settles how a story ends: pay and standing change on the quest, and the town keeps the memory */
 export function choose(q: Quest, c: Choice) {
 	const town = q.origin!;
-	(S.tales ??= {})[town] = c.way;
+	const realm = q.tale?.id.startsWith('realm:') ? Number(q.tale.id.slice(6)) : null;
+	(S.tales ??= {})[realm === null ? town : q.tale!.id] = c.way;
+	if (realm !== null && c.way === 'right') (S.passes ??= {})[realm] = S.day + 9999;
 	if (c.way === 'right') {
 		q.rewardRep = (q.rewardRep ?? 4) + 20;
 		recordDeed(town, c.deed, 8);

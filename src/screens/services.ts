@@ -14,6 +14,7 @@ import { hasAttended, holyDayToday, localCulture, localDishes, localFaith, markA
 import { audio } from '../audio';
 import { townPerks } from '../boons';
 import { nextBeat } from '../stories';
+import { relicSecured, storyMoved } from '../saga';
 import { itemIcon } from '../icons';
 import { localPieces } from '../craftwork';
 import { calendarDate } from '../combat';
@@ -696,10 +697,12 @@ export function settleQuest(q: Quest, onUpdate: () => void) {
 	const bond = rewardLoyalty(q.id);
 	if (bond) ui.log(bond, 'gold');
 	lv.forEach((m) => ui.log(m, 'good'));
+	relicSecured(q);
 	const next = nextBeat(q);
 	if (next) ui.log(`The story goes on: ${next.title}`, 'gold');
 	if (q.kind === 'main' && q.mainAct) {
 		S.mainAct = Math.max(S.mainAct, q.mainAct);
+		storyMoved();
 		if (S.mainAct >= 5) {
 			save();
 			hooks.refresh();

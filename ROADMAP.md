@@ -309,15 +309,15 @@ Some items may extend systems listed as done earlier; check what exists before b
 
 ### 58. Story & Quests
 - [x] Quest chains with choices and consequences (`stories.ts`: 3 town stories)
-- [ ] Main quest generated from the world's history
-- [ ] Faction questlines per realm
-- [ ] Rival adventurer racing for relics
-- [ ] A villain who grows if ignored
+- [x] Main quest generated from the world's history (chapters retold from the chronicle; same five dungeons and shape)
+- [x] Faction questlines per realm
+- [x] Rival adventurer racing for relics
+- [x] A villain who grows if ignored
 - [ ] Companion romance, betrayal, departure
-- [ ] Murder mystery with alibis from NPC routines
+- [x] Murder mystery with alibis (witnesses clear suspects; places are invented, not yet taken from NPC routines)
 - [ ] Treasure hunts from scripture and poem riddles
 - [ ] Heists: plan, guards, escape
-- [ ] Ending screen: chronicle of your life
+- [x] Ending screen: chronicle of your life
 
 ### 59. Living World II
 - [ ] NPCs age, marry, die, leave heirs

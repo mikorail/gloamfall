@@ -118,6 +118,7 @@ export interface GameState {
 	attended?: string[];
 	/** how each town's story ended, by settlement */
 	tales?: Record<string, 'right' | 'coin'>;
+	saga?: import('./saga').SagaState;
 	ritualsDone: string[];
 	secretsFound: string[];
 	codex: LoreBook[];
@@ -201,6 +202,7 @@ export function resetState(p: Player, customWorld?: OverworldData) {
 	S.phrases = {};
 	S.attended = [];
 	S.tales = {};
+	S.saga = undefined;
 	S.dungeons = {};
 	S.world = customWorld ?? genOverworld(4242);
 	S.roadDone = [];
@@ -366,7 +368,7 @@ export async function load(): Promise<boolean> {
 		const d = await readSave();
 		if (!d) return false;
 		// fields a save does not carry must not linger from the game being left
-		for (const k of ['pins', 'tracked', 'heard', 'hasBoat', 'outposts', 'mount', 'times', 'banished', 'passes', 'phrases', 'attended', 'offences', 'lastRealm', 'lastVisited', 'lastCrime', 'slain', 'tutorial'] as const) delete S[k];
+		for (const k of ['pins', 'tracked', 'heard', 'hasBoat', 'outposts', 'mount', 'times', 'banished', 'passes', 'phrases', 'attended', 'offences', 'lastRealm', 'lastVisited', 'lastCrime', 'slain', 'tutorial', 'tales', 'saga'] as const) delete S[k];
 		Object.assign(S, d);
 		S.universe = d.universe;
 		S.roadDone = d.roadDone ?? [];

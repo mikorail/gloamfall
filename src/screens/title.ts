@@ -1,3 +1,4 @@
+import { lifeStory } from '../saga';
 import { keysScreen, savesScreen } from './records';
 import { artGallery } from './gallery';
 import { SLOTS, slotLabel } from '../saves';
@@ -310,12 +311,14 @@ export function deathScreen() {
 }
 
 export function victoryScreen() {
+	const won = S.mainAct >= 5;
 	ui.panel(
 		(b) => {
 			b.append(
-				h('h2', { class: 'gold' }, 'The Seal Stands Whole'),
-				h('p', null, `With the Pale Sovereign shattered beneath ${S.world.name}, peace returns across all ${S.world.regions.length} regions. Bards will sing of ${S.player.name}, ${className(S.player)} of legend.`),
-				h('div', { class: 'foot' }, btn('Continue Adventure', () => ui.close())),
+				h('h2', { class: 'gold' }, won ? 'The Seal Stands Whole' : `The chronicle of ${S.player.name}`),
+				won ? h('p', null, `Bards will sing of ${S.player.name}, ${className(S.player)} of legend.`) : '',
+				...lifeStory().map((line) => h('p', null, line)),
+				h('div', { class: 'foot' }, btn(won ? 'Continue Adventure' : 'Close', () => ui.close())),
 			);
 		},
 		{ narrow: true, onClose: () => hooks.resume() },

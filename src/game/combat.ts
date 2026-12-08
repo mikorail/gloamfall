@@ -13,6 +13,7 @@ import { augmentBonuses, damagePlayerLimb,entityScale,limbPenalty,strikeMonsterL
 import { recordEcoKill } from '../living_world';
 import { spellManaCost, spellSkill } from '../magic';
 import { awardDeed, boost } from '../skilltree';
+import { villain, villainMight } from '../saga';
 import { BOSSES, MONSTERS } from '../monsters';
 import { armorOf, critChance,effAttr,gainXp,hasTrait,maxHp,maxMp,weaponOf } from '../player';
 import { folkKey, townCulture } from '../folk';
@@ -55,6 +56,9 @@ export const combatMethods = {
 		// each one of a kind has its own painting and colours
 		// a band shares its colours across a dungeon, or across a stretch of open country
 		const band = !banded(md.id) ? undefined : this.map.kind === 'wilderness' && this.wild ? `wild:${Math.floor((this.wild.ox + e.x) / 128)},${Math.floor((this.wild.oz + e.y) / 128)}` : S.loc.kind === 'dungeon' ? `dg:${S.loc.id}` : `town:${S.loc.settlementId ?? ''}`;
+		// the last chapter's master is the world's own foe, and any chapter's has grown if left alone
+		const story = boss && S.loc.kind === 'dungeon' ? S.quests.find((q) => q.kind === 'main' && !q.done && q.dungeon === (S.loc as { id: string }).id) : undefined;
+		if (story) hp = Math.round(hp * villainMight());
 		const painted = boss ? bossLook(e.bossName ?? '', S.loc.kind === 'dungeon' ? theme : null, hash(key)) : null;
 		const own = painted ?? (isNms ? e.type! : creatureLook(md.id, hash(key, S.world.seed, S.day), { band, theme: S.loc.kind === 'dungeon' ? theme : undefined, hd: boss }));
 		const art = outlaw ? outlaw.name : strain && strain.form >= 0 && !md.id.includes('mimic') ? `mv:${strain.form}:${own}` : own;
@@ -64,13 +68,13 @@ export const combatMethods = {
 		this.monsters.push({
 			key,
 			type: md.id,
-			name: e.bossName ?? (boss ? BOSSES[theme].name : strain?.prefix ? `${strain.prefix} ${md.name}` : md.name),
+			name: (story?.mainAct === 5 ? villain().replace(/^the /, 'The ') : e.bossName) ?? (boss ? BOSSES[theme].name : strain?.prefix ? `${strain.prefix} ${md.name}` : md.name),
 			x: e.x + 0.5,
 			y: ey,
 			z: e.y + 0.5,
 			hp,
 			maxHp: hp,
-			dmg: [Math.round(md.dmg[0] * hits * (boss ? 1.3 : 1) * (strain?.dmg ?? 1) * boost.ngDmg()), Math.round(md.dmg[1] * hits * (boss ? 1.3 : 1) * (strain?.dmg ?? 1) * boost.ngDmg())],
+			dmg: [Math.round(md.dmg[0] * hits * (boss ? 1.3 : 1) * (strain?.dmg ?? 1) * boost.ngDmg() * (story ? villainMight() : 1)), Math.round(md.dmg[1] * hits * (boss ? 1.3 : 1) * (strain?.dmg ?? 1) * boost.ngDmg() * (story ? villainMight() : 1))],
 			speed: md.speed * (boss ? 0.9 : 1) * (strain?.speed ?? 1),
 			xp: Math.round(md.xp * sc * (boss ? 4 : e.elite ? 2.5 : 1) * (strain?.xp ?? 1) * boost.ngXp()),
 			boss,
