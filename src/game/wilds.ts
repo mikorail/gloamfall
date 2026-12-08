@@ -1,8 +1,9 @@
+import { sin } from '../faith';
 import { stepTaken } from '../tutorial';
 import { banishedFrom } from '../lawcraft';
 import { freeze } from '../seasons';
 import { fishAtWater } from '../activities';
-import { audio, setMusicGenre } from '../audio';
+import { audio, setMusicGenre, setTownTune } from '../audio';
 import { discoverWildFlora, discoverWildSpecies } from '../cyclesim';
 import { fellTreeWood, forageFlora } from '../ecology';
 import { randomLoot, nextUid } from '../items';
@@ -60,6 +61,7 @@ export const wildsMethods = {
 		audio.ambience(false);
 		const gp = GENRE_PROFILES[S.worldSim.genre] ?? GENRE_PROFILES.fantasy;
 		setMusicGenre(gp.musicStyle);
+		setTownTune(null);
 		audio.music('town');
 		this.view.worldPhase = S.souls.worldPhase;
 		const cellX = Math.max(0, Math.min(S.world.w - 1, Math.floor(wx / WILD_SCALE)));
@@ -351,6 +353,8 @@ export const wildsMethods = {
 			S.player.inv.push(wood);
 			audio.sfx('hit');
 			ui.log(`Felled tree: gained ${wood.name}!`, 'good');
+			const guilt = sin('felling');
+			if (guilt) ui.log(guilt, 'bad');
 			this.view.build(this.map, cl);
 			this.refreshHud();
 			return;

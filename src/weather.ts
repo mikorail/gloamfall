@@ -127,6 +127,9 @@ export interface WeatherPlace {
 	genre?: GenreId;
 	phase?: string;
 	look?: string;
+	/** troubles at work across the world */
+	forces?: string[];
+	city?: boolean;
 }
 
 const SMOKY = new Set<GenreId | undefined>(['steampunk', 'dieselpunk', 'cyberpunk', 'wasteland']);
@@ -197,6 +200,9 @@ function flavour(kind: WeatherKind, r: number, place: WeatherPlace, hour: number
 	const wet = kind === 'rain' || kind === 'storm';
 	const haze = kind === 'fog' || kind === 'mist';
 	if (wet && place.phase === 'bloodMoon') return 'bloodrain';
+	// a world choking on its own works, or still glowing from its wars
+	if (place.forces?.includes('smog') && place.city && !wet && r < 0.35) return 'smog';
+	if (place.forces?.includes('fallout') && kind === 'clear' && r < 0.2) return 'dust';
 	if (SMOKY.has(place.genre)) {
 		if (wet && kind === 'rain' && r < 0.5) return 'acidrain';
 		if (haze && r < 0.6) return 'smog';
@@ -208,6 +214,9 @@ function flavour(kind: WeatherKind, r: number, place: WeatherPlace, hour: number
 	if ((place.genre === 'cosmic' || place.look === 'crystal') && kind === 'clear' && night && r < 0.35) return 'starfall';
 	return kind;
 }
+
+/** weather that eats at the lungs or skin of anyone left out in it */
+export const foul = (kind: WeatherKind, forces?: string[]) => kind === 'smog' || kind === 'acidrain' || (kind === 'dust' && !!forces?.includes('fallout'));
 
 export function weatherAt(seed: number, day: number, clock: number, climate: Climate, season: Season, place: WeatherPlace = {}): WeatherInfo {
 	const bucket = Math.floor(clock / 240); // changes every 4 game-hours

@@ -296,14 +296,14 @@ Some items may extend systems listed as done earlier; check what exists before b
 - [ ] Hide or merge old overlapping systems (two trade screens, hub clutter) (trade merged, hub tabs renamed; hub contents and the ` quick wheel still crowded)
 
 ### 57. Remaining Export Data
-- [ ] Local words and numerals on signs and price tags
-- [ ] Heresies become secret cults
-- [ ] Sins and observances drive faith reputation
+- [x] Local words on door signs and local numerals on shop price tags
+- [x] Heresies become secret cults (priest’s two-part story at the temple)
+- [x] Sins and observances drive faith reputation (`faith.ts`; sins matched by wording to theft, felling, drink, holy-day work, false accusation, violence)
 - [x] Culture crafts give recipes and shop specialties (`craftwork.ts`)
 - [x] Building materials shape town textures (`archWalls`/`archRoofs` in tex.ts)
 - [x] Class dress: rich and poor look different (`rankOf` in folk.ts)
-- [ ] Instruments and forms: town music per culture
-- [ ] Smog and fallout forces: weather and health risk
+- [x] Instruments and scale: town music per culture (song forms not used)
+- [x] Smog and fallout forces: weather and health risk
 - [x] Leagues and charters give trade perks (`townPerks`, `leagueCargo`)
 - [x] Wonder effects as real local bonuses (`boons.ts`)
 
@@ -417,8 +417,8 @@ Some items may extend systems listed as done earlier; check what exists before b
 - [ ] Forbidden magic: law and faith react
 
 ### 69. Faith
-- [ ] Divine favour, miracles and curses
-- [ ] Pilgrimage routes
+- [x] Divine favour, miracles and curses
+- [x] Pilgrimage routes
 - [ ] Become a priest or found a sect
 
 ### 70. Curses & Transformations

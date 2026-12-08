@@ -127,7 +127,9 @@ export function lifeStory(): string[] {
 		const realm = key.startsWith('realm:') && S.world.states.find((r) => `realm:${r.id}` === key);
 		if (realm) lines.push(way === 'right' ? `Sworn friend of ${realm.name}.` : `Took ${realm.name}’s secrets to market.`);
 	}
-	const towns = endings.filter(([k]) => !k.startsWith('realm:'));
+	const cults = endings.filter(([k]) => k.startsWith('cult:'));
+	if (cults.length) lines.push(cults.some(([, w]) => w === 'coin') ? 'Keeps a secret creed.' : 'Rooted out heresy.');
+	const towns = endings.filter(([k]) => !k.includes(':'));
 	const kind = towns.filter(([, w]) => w === 'right').length;
 	if (towns.length) lines.push(`Settled ${towns.length} town trouble${towns.length > 1 ? 's' : ''}: ${kind} honestly, ${towns.length - kind} for coin.`);
 	if (s.myWins || s.rivalWins) lines.push(`Against ${rivalName()}: ${s.myWins} relics won, ${s.rivalWins} lost.`);

@@ -13,11 +13,13 @@ import { noticeBoard } from './board';
 import { hasAttended, holyDayToday, localCulture, localDishes, localFaith, markAttended, phraseDiscount } from '../culturelife';
 import { audio } from '../audio';
 import { townPerks } from '../boons';
-import { nextBeat } from '../stories';
+import { nextBeat, cultTale, cultOpen, startCult } from '../stories';
+import { CURSE_AT, MIRACLE_AT, cultIn, favourOf, favourWord, grace, observancesOf, pilgrimDone, pilgrimage, sin, sinsOf } from '../faith';
 import { relicSecured, storyMoved } from '../saga';
 import { itemIcon } from '../icons';
 import { localPieces } from '../craftwork';
 import { calendarDate } from '../combat';
+import { numeral } from '../tongue';
 import { culturalStaples, describeFoodTag,festivalDish } from '../cooking';
 import { localCalendar } from '../culture';
 import { POTIONS, REAGENTS,describe,makeArmor,makeBow,makeJewelry,makeReagent,makeShield,makeWeapon,nextUid, isJunk } from '../items';
@@ -95,7 +97,7 @@ export function shop(kind: 'smith' | 'alch') {
 					{ class: 'row' },
 					itemIcon(it, S.worldSim.genre),
 					h('div', { class: 'n' }, h('div', null, it.name), h('div', { class: 'd' }, describe(it))),
-					h('span', { class: 'p' }, `${cost}g`),
+					h('span', { class: 'p' }, `${cost}g`, h('div', { class: 'd', style: 'max-width:84px;font-size:10px;line-height:1.2' }, numeral(cost, localCulture()?.numerals) ?? '')),
 					btn(
 						'Buy',
 						() => {
@@ -418,7 +420,7 @@ export function templeScreen() {
 	const render = (b: HTMLElement) => {
 		const p = S.player;
 		const gs = S.society.guilds.temple;
-		const healCost = gs.joined ? 10 : 25;
+		const healCost = Math.max(1, Math.round((gs.joined ? 10 : 25) * (favourOf() >= 20 ? 0.5 : 1)));
 		const cureCost = 80;
 		const faith = localFaith();
 		const house = faith?.name ?? 'Temple of the Dawn';
@@ -426,6 +428,7 @@ export function templeScreen() {
 		b.append(
 			h('h2', null, `${house} — ${guildRankName(S.society, 'temple')}`),
 			observances(() => ui.rerender(render)),
+			devotion(() => ui.rerender(render)),
 			h('p', null, 'The priests mend wounds, cure plagues, and banish vampiric or lycanthropic curses.'),
 			h(
 				'div',
@@ -470,6 +473,69 @@ export function templeScreen() {
 	ui.panel(render, { onClose: () => hooks.resume() });
 }
 
+/** where you stand with the local god, and what can be asked or offered */
+function devotion(refresh: () => void): HTMLElement {
+	const faith = localFaith();
+	const town = S.world.settlements.find((s) => s.id === S.settlementId);
+	const box = h('div', null);
+	if (!faith || !town) return box;
+	const p = S.player;
+	const n = favourOf(faith);
+	const done = () => {
+		save();
+		hooks.refresh();
+		refresh();
+	};
+	box.append(
+		h('div', { class: n <= CURSE_AT ? 'bad' : n >= 20 ? 'good' : 'dim' }, `${faith.deity}: ${favourWord(n)} (${n})${n <= CURSE_AT ? ' — your blows land weakly among these people' : n >= MIRACLE_AT ? ' — death will not rob you' : ''}`),
+		h('div', { class: 'dim' }, `Asked of you: ${observancesOf(faith).join(' ')}`),
+		h('div', { class: 'dim' }, `Held to be sin: ${sinsOf(faith).join('; ')}.`),
+	);
+	const offering = n < 0 ? 40 : 20;
+	const pills = h('div', { class: 'pills' },
+		btn(`${n < 0 ? 'Do penance' : 'Make an offering'} (${offering}g)`, () => {
+			if (p.gold < offering || hasAttended('offering')) return;
+			p.gold -= offering;
+			markAttended('offering');
+			grace(n < 0 ? 12 : 5);
+			audio.sfx('coin');
+			done();
+		}, p.gold < offering || hasAttended('offering')),
+	);
+	if (n >= MIRACLE_AT)
+		pills.append(btn('Ask a miracle (once a day)', () => {
+			markAttended('miracle');
+			grace(-15);
+			p.hp = maxHp(p);
+			p.mp = maxMp(p);
+			p.affliction = 'none';
+			p.beastForm = false;
+			hooks.applyBuff({ kind: 'shield', power: 12, dur: 600 });
+			audio.sfx('grace');
+			ui.log(`${faith.deity} answers. You are whole, clean and warded.`, 'gold');
+			done();
+		}, hasAttended('miracle')));
+	if (!S.quests.some((q) => q.pilgrim))
+		pills.append(btn('Set out on pilgrimage', () => {
+			const q = pilgrimage(town, faith);
+			if (!q) return;
+			S.quests.push(q);
+			ui.log(`Pilgrimage begun: ${q.title}`, 'gold');
+			done();
+		}));
+	box.append(pills);
+	const creed = cultIn(town);
+	if (creed && cultOpen(town)) {
+		const tale = cultTale(town)!;
+		box.append(h('div', { class: 'row' }, h('div', { class: 'n' }, h('div', null, tale.name), h('div', { class: 'd' }, tale.hook)), btn('Look into it', () => {
+			if (!startCult(town)) return;
+			ui.log(`A priest’s quiet request: ${tale.name}`, 'gold');
+			done();
+		})));
+	}
+	return box;
+}
+
 /** the day's service, holy day and scripture of the local faith */
 function observances(refresh: () => void): HTMLElement {
 	const faith = localFaith();
@@ -490,6 +556,7 @@ function observances(refresh: () => void): HTMLElement {
 				return;
 			}
 			markAttended(service.name);
+			grace(holy ? 10 : 4);
 			S.society.guilds.temple.rep += holy ? 5 : 2;
 			hooks.applyBuff({ kind: 'shield', power: holy ? 8 : 3, dur: holy ? 300 : 120 });
 			audio.sfx('grace');
@@ -628,6 +695,8 @@ export function inn() {
 					p.hp = Math.min(maxHp(p), p.hp + 4);
 					audio.sfx('potion');
 					ui.log(`You drink ${name}.`, 'good');
+					const guilt = cups >= 3 ? sin('drink') : null;
+					if (guilt) ui.log(guilt, 'bad');
 					const rebuke = ++cups > 3 ? breakTaboo('drink_to_excess') : null;
 					if (rebuke) ui.log(rebuke, 'bad');
 					hooks.refresh();
@@ -692,6 +761,9 @@ export function settleQuest(q: Quest, onUpdate: () => void) {
 	S.society.regionRep[reg] = (S.society.regionRep[reg] ?? 0) + (q.origin ? q.rewardRep ?? 4 : 4);
 	if (!q.contraband) recordDeed(q.origin ?? S.settlementId, `saw through “${q.title}”`, q.kind === 'hunt' ? 5 : q.kind === 'case' ? 4 : 2);
 	ui.log(`Contract fulfilled: +${q.rewardGold}g, +${q.rewardXp} xp.`, 'gold');
+	const guilt = holyDayToday() && !q.pilgrim ? sin('holyWork') : null;
+	if (guilt) ui.log(guilt, 'bad');
+	pilgrimDone(q);
 	const rebuke = holyDayToday() ? breakTaboo('work_on_holy_day') : null;
 	if (rebuke) ui.log(rebuke, 'bad');
 	const bond = rewardLoyalty(q.id);

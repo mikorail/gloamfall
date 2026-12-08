@@ -1,4 +1,4 @@
-import { importLaw, importLife, importLore, importVoice, type RfCulturePack, type RfReligionLore } from './voices';
+import { importLaw, importTongue, importLife, importLore, importVoice, type RfCulturePack, type RfReligionLore } from './voices';
 import { hash, RNG } from './rng';
 import { DUNGEONS } from './types';
 import type { Rift, RiftEnd } from './universe';
@@ -194,6 +194,7 @@ interface RfExport {
 		recent?: { kind: string; name?: string; year: number; p: number }[];
 	};
 	sectorNames?: string[];
+	forces?: { active?: string[] };
 	names?: RfNames;
 	transport?: RfTransport;
 }
@@ -403,6 +404,7 @@ function importPlanet(data: RfExport, away: boolean): OverworldData {
 			voice: importVoice(c.pack),
 			life: importLife(c.pack),
 			...importLaw(c.pack),
+			...importTongue(c.pack),
 		}));
 
 	const religions: ReligionDef[] = (data.religions ?? [])
@@ -738,6 +740,7 @@ function importPlanet(data: RfExport, away: boolean): OverworldData {
 		wonders,
 		megastructures,
 		genre: data.genre,
+		forces: data.forces?.active,
 		year: data.year,
 		era: data.era,
 		planetName: data.planet,

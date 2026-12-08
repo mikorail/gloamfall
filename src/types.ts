@@ -278,6 +278,8 @@ export interface Suspect {
 
 export interface Quest {
 	id: string;
+	/** a pilgrimage, and the faith it is walked for */
+	pilgrim?: string;
 	/** the day a rival gets to the prize, and whether you have heard they are close */
 	due?: number;
 	warned?: boolean;
@@ -418,6 +420,10 @@ export interface TradeGood {
 export interface CultureDef {
 	goods?: TradeGood[];
 	/** what their makers are known for, with the mark by which their work is told */
+	/** their own words for things, by meaning, and their words for one to ten */
+	words?: Record<string, string>;
+	numerals?: string[];
+	music?: { instruments: string[]; scale: string };
 	crafts?: { name: string; goods: string[]; mark: string }[];
 	law?: { judge?: string; entries: { crime: string; punish: string; note: string }[] };
 	taboos?: { act: string; text: string; severity: number; rebuke: string }[];
@@ -446,6 +452,9 @@ export interface ReligionDef {
 	prayers?: string[];
 	saints?: { name: string; legend: string }[];
 	afterlife?: string;
+	sins?: string[];
+	observances?: string[];
+	heresies?: { name: string; claim: string }[];
 	clergy?: { faithful?: string; stranger?: string };
 	id: number;
 	name: string;
@@ -526,6 +535,8 @@ export interface OverworldData {
 	era?: string;
 	planetName?: string;
 	rumours: string[];
+	/** troubles at work across the whole world, such as smog or fallout */
+	forces?: string[];
 	importedFrom?: string;
 	/** states that hold land on the surface grid, largest first */
 	realms?: { id: number; name: string; color: string; cell: number; cells: number }[];

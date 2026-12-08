@@ -37,6 +37,35 @@ let musicMode: 'none' | 'town' | 'dungeon' | 'title' = 'none';
 let musicGenre: 'fantasy' | 'cyber' | 'steam' | 'waste' | 'solar' | 'bio' | 'cosmic' = 'fantasy';
 let musicStep = 0;
 
+/** a people's own music: the notes of their scale and the voices of their instruments */
+interface Tune {
+	notes: number[];
+	voices: { type: OscillatorType; dur: number; gain: number; octave: number }[];
+	drum: boolean;
+}
+let tune: Tune | null = null;
+
+const VOICES: [RegExp, Tune['voices'][number]][] = [
+	[/flute|pipe|whistle|ocarina|shakuhachi/i, { type: 'sine', dur: 0.8, gain: 0.09, octave: 2 }],
+	[/bell|chime|gong|metallophone|glass/i, { type: 'sine', dur: 1.6, gain: 0.05, octave: 4 }],
+	[/horn|trumpet|brass|reed|oboe|bagpipe|accordion|organ/i, { type: 'sawtooth', dur: 0.6, gain: 0.04, octave: 1 }],
+	[/synth|wire|theremin|electric/i, { type: 'square', dur: 0.4, gain: 0.03, octave: 2 }],
+	[/./, { type: 'triangle', dur: 0.5, gain: 0.09, octave: 1 }],
+];
+
+/** semitones above the root */
+const scaleSteps = (words: string) => (/five|pentaton/i.test(words) ? [0, 2, 4, 7, 9] : /half|minor|sad|mourn/i.test(words) ? [0, 2, 3, 5, 7, 8, 10] : /quarter|bent|between/i.test(words) ? [0, 1.5, 3, 5, 7, 8.5, 10] : [0, 2, 4, 5, 7, 9, 11]);
+
+export function setTownTune(music: { instruments: string[]; scale: string } | null) {
+	if (!music) {
+		tune = null;
+		return;
+	}
+	const drum = /drum|tabla|timpani|clapper/i.test(music.instruments.join(' '));
+	const voices = music.instruments.filter((i) => !/drum|tabla|timpani|clapper/i.test(i)).slice(0, 3).map((i) => VOICES.find(([re]) => re.test(i))![1]);
+	tune = { notes: scaleSteps(music.scale).map((s) => 220 * 2 ** (s / 12)), voices: voices.length ? voices : [VOICES[VOICES.length - 1][1]], drum };
+}
+
 export function setMusicGenre(style: typeof musicGenre) {
 	musicGenre = style;
 }
@@ -106,6 +135,15 @@ function tickMusic() {
 	const s = musicStep++;
 	if (musicMode === 'town' || musicMode === 'title') {
 		const bar = Math.floor(s / 8) % 4;
+		if (musicMode === 'town' && tune) {
+			const t = tune;
+			// the instruments take turns by the phrase, over a held root
+			const v = t.voices[Math.floor(s / 16) % t.voices.length];
+			if (s % 8 === 0) tone((t.notes[0] / 2) * (bar === 2 ? t.notes[3] / t.notes[0] : 1), 1.8, 'triangle', 0.09, undefined, 0, musicGain);
+			if (t.drum && s % 4 === 2) tone(90, 0.12, 'sine', 0.12, 55, 0, musicGain);
+			if (s % 2 === 0 || s % 7 === 3) tone(t.notes[[0, 2, 4, 3, 2, 1, 4, 2][(s + bar * 3) % 8] % t.notes.length] * v.octave, v.dur, v.type, v.gain, undefined, 0, musicGain);
+			return;
+		}
 		if (musicGenre === 'cyber') {
 			// Synthwave arpeggio + bassline
 			if (s % 2 === 0) tone(TOWN_BASS[bar] * 0.75, 0.35, 'sawtooth', 0.08, undefined, 0, musicGain);

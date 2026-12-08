@@ -17,6 +17,7 @@ import { S, save } from '../state';
 import { T } from '../types';
 import { ui } from '../ui';
 import type { Game } from '../game';
+import { sin } from '../faith';
 
 export const socialMethods = {
 	// ---------- crime / pickpocket ----------
@@ -30,6 +31,8 @@ export const socialMethods = {
 			this.grantSkill('pickpocket', 3);
 			audio.sfx('coin');
 			ui.log(`You lift ${gold} gold from ${npc.name} unnoticed.`, 'gold');
+			const guilt = sin('theft');
+			if (guilt) ui.log(guilt, 'bad');
 		} else {
 			recordDeed(S.settlementId, 'was caught with a hand in a stranger’s purse', -3);
 			S.society.bounty += 45;
@@ -37,6 +40,8 @@ export const socialMethods = {
 			S.society.crimes++;
 			audio.sfx('hurt');
 			ui.log(`${npc.name} catches your hand! "Guards!" (+45g bounty)`, 'bad');
+			const guilt = sin('theft');
+			if (guilt) ui.log(guilt, 'bad');
 		}
 		save();
 		this.refreshHud();
@@ -46,6 +51,8 @@ export const socialMethods = {
 	resistArrest(this: Game): void {
 		S.society.bounty += 60;
 		S.lastCrime = 'assault';
+		const guilt = sin('violence');
+		if (guilt) ui.log(guilt, 'bad');
 		const rebuke = breakTaboo('public_anger');
 		if (rebuke) ui.log(rebuke, 'bad');
 		ui.log('You draw steel against the City Watch! Guards attack!', 'bad');

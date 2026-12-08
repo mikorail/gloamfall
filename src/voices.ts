@@ -21,9 +21,9 @@ export interface RfCulturePack {
 		rites?: Partial<CultureLife['rites'][number]>[];
 		law?: { judge?: string; entries?: { crime?: string; punish?: string; note?: string }[] };
 	};
-	material?: { crafts?: { name?: string; goods?: string[]; mark?: string }[]; tradeGoods?: Partial<TradeGood>[]; cuisine?: { dishes?: Partial<CultureLife['dishes'][number]>[]; drinks?: string[] }; games?: Partial<CultureLife['games'][number]>[] };
+	material?: { crafts?: { name?: string; goods?: string[]; mark?: string }[]; tradeGoods?: Partial<TradeGood>[]; cuisine?: { dishes?: Partial<CultureLife['dishes'][number]>[]; drinks?: string[] }; games?: Partial<CultureLife['games'][number]>[]; music?: { instruments?: string[]; scale?: string } };
 	literature?: { works?: Partial<CultureLife['works'][number]>[] };
-	lang?: { phrases?: Partial<CultureLife['phrases'][number]>[] };
+	lang?: { phrases?: Partial<CultureLife['phrases'][number]>[]; lexicon?: [string, string][]; numerals?: string[] };
 }
 export interface RfReligionLore {
 	liturgy?: { name?: string; steps?: string[] };
@@ -34,6 +34,9 @@ export interface RfReligionLore {
 	saints?: { name?: string; legend?: string }[];
 	afterlife?: string;
 	clergy?: { greetFaithful?: string; greetStranger?: string };
+	sins?: string[];
+	observances?: string[];
+	heresies?: { name?: string; claim?: string }[];
 }
 
 const few = (list: string[] | undefined, n = 6) => (list ?? []).filter((s) => typeof s === 'string' && s).slice(0, n);
@@ -77,6 +80,17 @@ export function importLife(pack: RfCulturePack | undefined): CultureLife | undef
 	return Object.values(life).some((list) => list.length) ? life : undefined;
 }
 
+/** the words that go on shop boards and price tags, and what their music sounds like */
+export function importTongue(pack: RfCulturePack | undefined): Pick<CultureDef, 'words' | 'numerals' | 'music'> {
+	const lexicon = pack?.lang?.lexicon ?? [];
+	const music = pack?.material?.music;
+	return {
+		words: lexicon.length ? Object.fromEntries(lexicon.filter((w) => w?.[0] && w[1]).map(([say, means]) => [means, say])) : undefined,
+		numerals: pack?.lang?.numerals?.length === 10 ? pack.lang.numerals : undefined,
+		music: music?.instruments?.length ? { instruments: few(music.instruments), scale: music.scale ?? '' } : undefined,
+	};
+}
+
 export function importLaw(pack: RfCulturePack | undefined): Pick<CultureDef, 'goods' | 'crafts' | 'law' | 'taboos'> {
 	const law = pack?.customs?.law;
 	const entries = (law?.entries ?? []).flatMap((e) => (e.crime && e.punish ? [{ crime: e.crime, punish: e.punish, note: e.note ?? '' }] : []));
@@ -92,6 +106,9 @@ export function importLore(lore: RfReligionLore | undefined) {
 	if (!lore) return {};
 	return {
 		prayers: few(lore.prayers, 4),
+		sins: few(lore.sins, 6),
+		observances: few(lore.observances, 4),
+		heresies: (lore.heresies ?? []).flatMap((h) => (h.name && h.claim ? [{ name: h.name, claim: h.claim }] : [])).slice(0, 3),
 		blessings: few(lore.blessings, 4),
 		saints: (lore.saints ?? []).flatMap((s) => (s.name && s.legend ? [{ name: s.name, legend: s.legend }] : [])).slice(0, 3),
 		afterlife: lore.afterlife,

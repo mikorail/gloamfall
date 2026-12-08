@@ -14,6 +14,7 @@ import { recordEcoKill } from '../living_world';
 import { spellManaCost, spellSkill } from '../magic';
 import { awardDeed, boost } from '../skilltree';
 import { villain, villainMight } from '../saga';
+import { curseMelee } from '../faith';
 import { BOSSES, MONSTERS } from '../monsters';
 import { armorOf, critChance,effAttr,gainXp,hasTrait,maxHp,maxMp,weaponOf } from '../player';
 import { folkKey, townCulture } from '../folk';
@@ -300,7 +301,7 @@ export const combatMethods = {
 			this.spawnFloat(best.x, best.y + best.size + 0.2, best.z, `${lHit.part.toUpperCase()} MAIMED`, 'bad');
 		}
 		if (lHit.severed) (best.maimed ??= []).push(lHit.part);
-		dmg = Math.round(dmg * damageBonus(skId) * boost.melee());
+		dmg = Math.round(dmg * damageBonus(skId) * boost.melee() * curseMelee());
 		if (lHit.severed) {
 			best.dmg = [Math.max(1, Math.round(best.dmg[0] * lHit.dmgMult)), Math.max(2, Math.round(best.dmg[1] * lHit.dmgMult))];
 			best.speed *= lHit.speedMult;

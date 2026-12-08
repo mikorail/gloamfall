@@ -4,6 +4,7 @@ import { hash } from './rng';
 import { S } from './state';
 import type { Quest, Settlement } from './types';
 import { recordDeed } from './worldlife';
+import { cultIn, grace } from './faith';
 
 export interface Choice {
 	/** whether the town is the better for it */
@@ -154,17 +155,51 @@ export function startRealm(town: Settlement, realm: number): Quest | null {
 	return q;
 }
 
+// ---------- heresy ----------
+export const cultTaleId = (townId: string) => `cult:${townId}`;
+export const cultOpen = (town: Settlement) => !S.done.includes(`tale:${cultTaleId(town.id)}`);
+
+/** two errands into a secret meeting, then whose side you are on */
+export function cultTale(town: Settlement | undefined): Tale | undefined {
+	const creed = town && cultIn(town);
+	if (!town || !creed) return undefined;
+	return {
+		id: cultTaleId(town.id),
+		name: creed.name,
+		hook: `People in ${town.name} meet in secret. ${creed.claim}`,
+		beats: [
+			['case', 'Find out who calls the meetings.'],
+			['relic', 'They are after an old thing that would prove their creed. Reach it first.'],
+		],
+		ask: 'You have the proof in your hands, and they have asked you to join them.',
+		choices: [
+			{ way: 'right', label: 'Give them up to the priests', detail: 'The faith will not forget it.', after: 'The meetings stop. The temple lamps burn high.', deed: `broke up the secret meetings of ${creed.name}` },
+			{ way: 'coin', label: 'Join them', detail: 'Their silver and their secrets (+1 perk point), and your god’s anger.', after: 'They give you the sign by which they know each other.', deed: `was seen leaving a meeting of ${creed.name}` },
+		],
+	};
+}
+
+export function startCult(town: Settlement): Quest | null {
+	const tale = cultTale(town);
+	const q = tale && beatJob(town, tale, 0);
+	if (!q) return null;
+	S.done.push(`tale:${tale.id}`);
+	acceptJob(q);
+	return q;
+}
+
 /** each town has one story, the same on every visit */
 export const taleOf = (town: Settlement): Tale => TALES[hash(S.world.seed, 'tale', town.id) % TALES.length];
 export const taleOpen = (town: Settlement) => !S.done.includes(`tale:${town.id}`);
-export const taleById = (id: string) => (id.startsWith('realm:') ? realmTale(Number(id.slice(6))) : TALES.find((t) => t.id === id));
+export const taleById = (id: string) =>
+	id.startsWith('realm:') ? realmTale(Number(id.slice(6))) : id.startsWith('cult:') ? cultTale(S.world.settlements.find((s) => s.id === id.slice(5))) : TALES.find((t) => t.id === id);
 export const isLastBeat = (q: Quest) => !!q.tale && q.tale.step === (taleById(q.tale.id)?.beats.length ?? 0) - 1;
 
 /** the job for one beat; where the country offers nothing of that kind, another stands in */
 export function beatJob(town: Settlement, tale: Tale, step: number): Quest | null {
 	const [kind, line] = tale.beats[step];
 	// a town's story and its realm's errands may both be under way there
-	const tag = tale.id.startsWith('realm:') ? `r_${town.id}` : `t_${town.id}`;
+	const tag = `${tale.id.startsWith('realm:') ? 'r' : tale.id.startsWith('cult:') ? 'c' : 't'}_${town.id}`;
 	for (const k of [kind, 'cull', 'delivery', 'case'] as JobKind[]) {
 		const q = makeJob(k, `${tag}_${step}`, town, hash(S.world.seed, 'beat', tale.id, town.id, step));
 		if (!q) continue;
@@ -198,7 +233,13 @@ export function nextBeat(paid: Quest): Quest | null {
 export function choose(q: Quest, c: Choice) {
 	const town = q.origin!;
 	const realm = q.tale?.id.startsWith('realm:') ? Number(q.tale.id.slice(6)) : null;
-	(S.tales ??= {})[realm === null ? town : q.tale!.id] = c.way;
+	const cult = !!q.tale?.id.startsWith('cult:');
+	(S.tales ??= {})[realm === null && !cult ? town : q.tale!.id] = c.way;
+	if (cult) {
+		const faith = S.world.religions.find((r) => r.id === S.world.settlements.find((s) => s.id === town)?.religionId);
+		grace(c.way === 'right' ? 25 : -25, faith);
+		if (c.way === 'coin' && S.progression) S.progression.perkPoints++;
+	}
 	if (realm !== null && c.way === 'right') (S.passes ??= {})[realm] = S.day + 9999;
 	if (c.way === 'right') {
 		q.rewardRep = (q.rewardRep ?? 4) + 20;

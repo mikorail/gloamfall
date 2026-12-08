@@ -5,6 +5,7 @@ import { showKeyHelp } from './keys';
 import { earned } from './perks';
 import { boost } from './skilltree';
 import { tickSaga } from './saga';
+import { deathSpared } from './faith';
 import { speedBonus } from './perks';
 import { tickTimes } from './worldlife';
 import type { CultureRite } from './types';
@@ -43,7 +44,7 @@ timeScaleForStealth
 import { genTown,type TownData } from './town';
 import { T,isSolid,type GameMap,type Interact,type SwingDir } from './types';
 import { ui } from './ui';
-import { WEATHER,drawWeatherOverlay,weatherAt,type WeatherInfo } from './weather';
+import { WEATHER,drawWeatherOverlay, foul,weatherAt,type WeatherInfo } from './weather';
 import { WILD_SCALE,type WildChunkData } from './wilderness';
 import { Perf } from './perf';
 import { guidanceMethods } from './game/guidance';
@@ -76,6 +77,8 @@ export class Game {
 	mini: HTMLCanvasElement;
 	mode: 'title' | 'play' = 'title';
 	dead = false;
+	/** seconds spent in foul air since it last bit */
+	foulT = 0;
 	map!: GameMap;
 	town: TownData = genTown();
 	meta = new Map<number, Interact>();
@@ -208,12 +211,13 @@ export class Game {
 			const p = S.player;
 			p.hp = Math.ceil(maxHp(p) / 2);
 			p.mp = maxMp(p);
-			p.gold = Math.floor(p.gold / 2);
+			const spared = deathSpared();
+			if (!spared) p.gold = Math.floor(p.gold / 2);
 			sleepUntilMorning();
 			this.dead = false;
 			this.wildReturn = null;
 			this.loadTown();
-			ui.log('You wake in the Inn, lighter of purse.', 'info');
+			ui.log(spared ? `You wake with your purse untouched. ${spared} watches over you.` : 'You wake in the Inn, lighter of purse.', spared ? 'gold' : 'info');
 			this.resume();
 		};
 		hooks.toTitle = () => this.toTitle();
@@ -771,6 +775,8 @@ export class Game {
 				genre: this.view.genre,
 				phase: S.souls.worldPhase,
 				look: this.map.kind === 'wilderness' ? this.wild?.look : undefined,
+				forces: S.world.forces,
+				city: this.map.kind === 'town' && curSet.kind === 'city',
 			});
 			// caves and the sea floor have steady light and no weather
 			const layer = this.map.kind === 'town' ? curSet.layer : this.map.kind === 'wilderness' ? this.wildLayer : undefined;
@@ -779,6 +785,17 @@ export class Game {
 				this.curWeather = { ...WEATHER.clear, label: layer === 'deep' ? 'Underground' : 'Undersea' };
 			}
 		}
+		// breathing foul air wears you down, though never past a quarter of your health
+		if (outdoors && foul(this.curWeather.kind, S.world.forces)) {
+			if (this.foulT <= 0) ui.log(`The ${this.curWeather.label.toLowerCase()} burns your throat. Get indoors${p.eq.head ? '' : ', or cover your head'}.`, 'bad');
+			this.foulT += dt;
+			// something over the head halves the harm
+			if (this.foulT >= (p.eq.head ? 30 : 15)) {
+				this.foulT = 0.01;
+				if (p.hp > maxHp(p) * 0.25) p.hp -= 1;
+				this.refreshHud();
+			}
+		} else this.foulT = 0;
 		drawWeatherOverlay(this.wxCanvas, this.curWeather.look, this.t, outdoors);
 		this.view.weather = outdoors ? this.curWeather.look : null;
 		for (const s of this.view.wfx.takeStrikes()) audio.thunder(s.dist);

@@ -6,6 +6,7 @@ import { audio } from '../audio';
 import { acceptJob, accuse, CLUES, notices } from '../jobs';
 import { choose, isLastBeat, realmOpen, realmTale, startRealm, startTale, taleById, taleOf, taleOpen } from '../stories';
 import { S, save } from '../state';
+import { sin } from '../faith';
 import type { Quest, Suspect } from '../types';
 import { h, ui } from '../ui';
 import { settleQuest } from './services';
@@ -29,6 +30,8 @@ export function noticeBoard() {
 			} else {
 				S.society.regionRep[town.region] = curRegionRep() - 15;
 				recordDeed(town.id, `had an innocent seized for ${q.crime}`, -5);
+				const guilt = sin('falseWitness');
+				if (guilt) ui.log(guilt, 'bad');
 				audio.sfx('miss');
 				ui.log(`${s.name} was innocent. The town will remember it. (-15 standing)`, 'bad');
 			}
