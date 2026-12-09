@@ -1,12 +1,13 @@
 import { STEPS, nextStep, stepsDone } from '../tutorial';
 import { goalOfQuest, pinKey, placeOf, togglePin } from '../guide';
 import { heardScreen } from './records';
-import { MASTERY, rank } from '../perks';
+import { MASTERY, edgeKey, rank, unchosen } from '../perks';
+import { estate } from '../estate';
 import { cultureOf, localCalendar } from '../culture';
 import { nextMainQuest } from '../quests';
 import { GUILD_INFO, guildRankName } from '../society';
 import { S, save } from '../state';
-import type { GuildId, Quest } from '../types';
+import type { GuildId, Quest, SkillId } from '../types';
 import { h, ui } from '../ui';
 import { hooks, btn } from './shared';
 import { victoryScreen } from './title';
@@ -67,6 +68,15 @@ export function journal() {
 				return m.names.slice(0, rank(id)).map((name) => `${name} (${m.each})`);
 			});
 			b.append(h('h3', null, `Masteries (${titles.length})`), h('div', { class: 'dim' }, titles.length ? titles.join(' · ') : 'A skill grants its first mastery at 25.'));
+			const picks = (Object.keys(MASTERY) as SkillId[]).flatMap((id) => unchosen(id).map((r) => ({ id, r })));
+			if (picks.length) {
+				b.append(h('h3', null, 'Choose an edge'));
+				for (const { id, r } of picks) {
+					b.append(h('div', { class: 'row' }, h('div', { class: 'n' }, `${MASTERY[id]!.names[r - 1]}`),
+						btn('Keen (+4% to its gift)', () => { estate().edges[edgeKey(id, r)] = 'keen'; save(); journal(); }),
+						btn('Steady (−1% damage taken)', () => { estate().edges[edgeKey(id, r)] = 'steady'; save(); journal(); })));
+				}
+			}
 			const pins = (S.pins ?? []).flatMap((p) => (placeOf(p) ? [{ p, at: placeOf(p)! }] : []));
 			if (pins.length) {
 				b.append(

@@ -12,6 +12,7 @@ import {
 	type TreeId,
 	type TriggerRuneId,
 } from './skilltree';
+import { estate } from './estate';
 import { S, save } from './state';
 import { STRONGHOLD_MODULES, collectStrongholdTaxes, type StrongholdModule } from './stronghold';
 import { h, ui } from './ui';
@@ -127,6 +128,11 @@ export function skillTreeScreen(tree: TreeId = 'vanguard', onRefresh?: () => voi
 						onclick: () => {
 							ps.ngPlus++;
 							ps.perkPoints += 3;
+							S.day += 5 * 360;
+							const est = estate();
+							est.taxPaid = S.day;
+							est.lastTick = S.day;
+							ui.log('Five years have passed. Faces have changed, and some are gone.', 'info');
 							recordLegend(S.sandboxPlus, S.day, `Entered New Game+ ${ps.ngPlus}`, 'World scaled to higher tier.');
 							ui.log(`NEW GAME+ ${ps.ngPlus} ACTIVATED! (+3 Perk Points, fiercer world & higher rewards!)`, 'gold');
 							save();

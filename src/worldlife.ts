@@ -1,5 +1,7 @@
 // The world getting on without you: wars and the towns they take, refugees, prices, and how word travels.
 // Everything here is an overlay on the saved state; the imported world itself is never changed.
+import { reign, startsToday, unrest } from './folklife';
+import { estate } from './estate';
 import { beginningOn, famineAt, plagueAt, type Place } from './hardship';
 import { RNG, hash } from './rng';
 import { S } from './state';
@@ -61,7 +63,7 @@ export function times(): Times {
 }
 
 const town = (id: string) => S.world.settlements.find((s) => s.id === id);
-const realmName = (id: number) => S.world.states.find((s) => s.id === id)?.name ?? 'a rival realm';
+export const realmName = (id: number) => S.world.states.find((s) => s.id === id)?.name ?? 'a rival realm';
 export const realmOfTown = (s: Settlement): number | undefined => times().taken[s.id]?.by ?? s.stateId;
 const gap = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 export const siegeOf = (id: string) => times().fronts.find((f) => f.target === id) ?? null;
@@ -118,6 +120,14 @@ function passDay(t: Times, day: number) {
 		if (!at || t.aid?.[b.id] === day || !nearPlayer(at)) continue;
 		if (b.kind === 'famine') report(t, day, at, `The harvest failed around ${at.name}; bread is dear and the poor are hungry.`, `${at.name} is starving, and they say the dead lie in the streets.`);
 		else report(t, day, at, `A sickness has come to ${at.name}.`, `${at.name} has been shut up and left to die of the plague.`);
+	}
+	for (const st of S.world.states) {
+		if (!startsToday(S.world.seed, st.id, day)) continue;
+		const at = S.world.settlements.find((s) => s.stateId === st.id && nearPlayer(s));
+		if (!at) continue;
+		const r = reign(S.world.seed, st.id, day, estate().backed, st.ruler);
+		const text = r.way === 'coup' ? `${r.ruler} has seized ${st.name} by force.` : r.way === 'election' ? `${r.ruler} has won the vote and rules ${st.name}.` : `${r.ruler} succeeds to the throne of ${st.name}.`;
+		report(t, day, at, text, r.way === 'coup' ? `${st.name} is in flames; the old ruler is dead.` : text);
 	}
 	for (const f of [...t.fronts]) {
 		const at = town(f.target);
@@ -210,6 +220,8 @@ export function marketAt(at: Settlement): { factor: number; why: string[] } {
 	if (shelters(at.id)) add(0.15, 'refugees to feed');
 	if (hungry(at.id)) add(0.45, 'famine');
 	if (sick(at.id)) add(0.12, 'sickness in the streets');
+	const realm = realmOfTown(at);
+	if (realm !== undefined && unrest(S.world.seed, realm, S.day)) add(0.1, 'unrest after a coup');
 	if (t.taken[at.id] && S.day - t.taken[at.id].day <= 15 && (t.aid?.[at.id] ?? 0) < t.taken[at.id].day) add(0.18, 'a new master and new levies');
 	if (S.worldSim.disasters.some((d) => d.settlementId === at.id && d.dayEnd >= S.day)) add(0.25, 'the disaster');
 	const trade = S.livingWorld?.economy.priceIndex ?? 1;

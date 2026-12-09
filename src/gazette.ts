@@ -1,6 +1,7 @@
 // How word of you and of the world is spread by voice and print: the broadsheet, the town crier,
 // and what neighbours say to each other.
 import { hash } from './rng';
+import { recentPassing } from './folklife';
 import { hungry, renownAt, sick, siegeOf, tidingsAt, times } from './worldlife';
 import { FIRST, LAST } from './npc';
 import { S } from './state';
@@ -25,8 +26,19 @@ function troubleLines(at: Settlement): string[] {
 	return out;
 }
 
+const POSTS = ['smith', 'alch', 'inn', 'guild', 'temple', 'bank'];
+const POST_TEXT: Record<string, string> = { smith: 'smith', alch: 'alchemist', inn: 'innkeeper', guild: 'guildmaster', temple: 'priest', bank: 'banker' };
+
+/** deaths in the town's trades this month, and who has taken the work on */
+function passings(at: Settlement): string[] {
+	return POSTS.flatMap((role) => {
+		const r = recentPassing(`${at.id}|${role}`, S.day);
+		return r ? [`The ${POST_TEXT[role]} of ${at.name}, ${r.late}, has died ${r.ago < 2 ? 'this week' : 'lately'}. ${r.heir}, their heir, carries on.`] : [];
+	});
+}
+
 export function broadsheet(at: Settlement): string[] {
-	return [...troubleLines(at), ...deedLines(at), ...tidingsAt(at).slice(0, 5)].slice(0, MAX_LINES);
+	return [...troubleLines(at), ...passings(at), ...deedLines(at), ...tidingsAt(at).slice(0, 5)].slice(0, MAX_LINES);
 }
 
 /** a crier's call as you arrive, when there is something to cry */

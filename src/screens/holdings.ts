@@ -2,12 +2,16 @@
 // the forge for legendary pieces, and the night market.
 import { audio } from '../audio';
 import { ASK, HEAT, HEAT_FINE, fencePrice, fenceable, isNight, stock } from '../blackmarket';
-import { BUSINESS, FURNISH, MAX_HOLDINGS, MAX_LEVEL, TITLES, TAX_EVERY, canRise, estate, forgeLegend, isRemains, nextTitle, taxOwed, taxPeriods, titleName, townMood, upgradeCost, perDay, type BusinessKind } from '../estate';
+import { GUARD, WORKER, WORKER_BOOST, BUSINESS, FURNISH, MAX_HOLDINGS, MAX_LEVEL, TITLES, TAX_EVERY, canRise, estate, forgeLegend, isRemains, nextTitle, taxOwed, taxPeriods, titleCost, titleName, townMood, upgradeCost, perDay, type BusinessKind } from '../estate';
 import { broadsheet } from '../gazette';
 import { S, save } from '../state';
 import { reliefCost } from '../hardship';
+import { BACK_COST, CONTESTS, PRIZE, RANKS, candidates, contest, electionAhead, rankIn, rankIndex, reign, standChance, termEnds, winner, type Contest } from '../folklife';
+import { effAttr } from '../player';
+import { gainXp } from '../player';
+import { localCalendar } from '../culture';
 import { h, ui } from '../ui';
-import { giveAid, recordDeed, troubleOf } from '../worldlife';
+import { realmName, realmOfTown, siegeOf, giveAid, recordDeed, troubleOf } from '../worldlife';
 import { btn, curRegionRep, hooks } from './shared';
 
 const row = (title: string, detail: string, ...right: (HTMLElement | string)[]) =>
@@ -57,7 +61,7 @@ export function townHall(b: HTMLElement, again: () => void): void {
 		for (const kind of Object.keys(BUSINESS) as BusinessKind[]) {
 			if (here.some((x) => x.kind === kind)) continue;
 			const info = BUSINESS[kind];
-			b.append(row(`Open a ${info.name.toLowerCase()}`, info.blurb, h('span', { class: 'p' }, `${info.cost}g`), btn('Open', () => {
+			b.append(row(`Open ${/^[aeiou]/i.test(info.name) ? 'an' : 'a'} ${info.name.toLowerCase()}`, info.blurb, h('span', { class: 'p' }, `${info.cost}g`), btn('Open', () => {
 				if (p.gold < info.cost) return;
 				p.gold -= info.cost;
 				e.holdings.push({ kind, town: town.id, level: 1 });
@@ -74,6 +78,30 @@ export function townHall(b: HTMLElement, again: () => void): void {
 		done();
 	}, e.purse < 1)));
 
+	b.append(h('h3', null, 'Staff'));
+	b.append(
+		row(`Guards (${e.guards}/${GUARD.max})`, `${GUARD.wage}g a day each; trade holds up better in a siege.`, h('span', { class: 'p' }, `${GUARD.hire}g`), btn('Hire', () => {
+			if (p.gold < GUARD.hire) return;
+			p.gold -= GUARD.hire;
+			e.guards++;
+			done();
+		}, e.guards >= GUARD.max || p.gold < GUARD.hire)),
+		row(`Workers (${e.workers}/${WORKER.max})`, `${WORKER.wage}g a day each; two to a holding raise takings ${Math.round(WORKER_BOOST * 100)}% apiece.`, h('span', { class: 'p' }, `${WORKER.hire}g`), btn('Hire', () => {
+			if (p.gold < WORKER.hire) return;
+			p.gold -= WORKER.hire;
+			e.workers++;
+			done();
+		}, e.workers >= WORKER.max || p.gold < WORKER.hire)),
+		(e.guards || e.workers) ? btn('Dismiss all', () => {
+			e.guards = 0;
+			e.workers = 0;
+			done();
+		}) : h('span', null),
+	);
+
+	politics(b, town, done);
+	feast(b, town, done);
+
 	const title = titleName(e);
 	b.append(h('h3', null, title ? `Your rank: ${title}` : 'Rank and land'));
 	const next = nextTitle(e);
@@ -89,9 +117,9 @@ export function townHall(b: HTMLElement, again: () => void): void {
 	}
 	if (next) {
 		const why = canRise(e, curRegionRep(), p.gold);
-		b.append(row(`Petition to be ${next.name}`, why ?? `Land worth ${next.rent}g a day, taxed ${next.tax}g every ${TAX_EVERY} days.`, h('span', { class: 'p' }, `${next.cost}g`), btn('Petition', () => {
+		b.append(row(`Petition to be ${next.name}`, why ?? `Land worth ${next.rent}g a day, taxed ${next.tax}g every ${TAX_EVERY} days.`, h('span', { class: 'p' }, `${titleCost(e)}g`), btn('Petition', () => {
 			if (canRise(e, curRegionRep(), p.gold)) return;
-			p.gold -= next.cost;
+			p.gold -= titleCost(e);
 			e.title++;
 			e.taxPaid = day;
 			recordDeed(town.id, `was made ${next.name}`, 3);
@@ -99,6 +127,110 @@ export function townHall(b: HTMLElement, again: () => void): void {
 			audio.sfx('levelup');
 			done();
 		}, !!why)));
+	}
+}
+
+const WAY_TEXT = { reign: 'reigns', election: 'was elected', coup: 'took the throne by force', succession: 'inherited the throne' };
+
+/** who rules, the next vote, and service in the realm's army */
+function politics(b: HTMLElement, town: import('../types').Settlement, done: () => void): void {
+	const realm = realmOfTown(town);
+	if (realm === undefined) return;
+	const p = S.player;
+	const e = estate();
+	const seed = S.world.seed;
+	const st = S.world.states.find((x) => x.id === realm);
+	const r = reign(seed, realm, S.day, e.backed, st?.ruler);
+	b.append(h('h3', null, `The realm of ${realmName(realm)}`), h('div', { class: 'dim' }, `${r.ruler} ${WAY_TEXT[r.way]}. The next term begins in ${termEnds(S.day)} days.`));
+	if (electionAhead(seed, realm, S.day)) {
+		const term = Math.floor((S.day - 1) / (4 * 360)) + 1;
+		const key = `${realm}:${term}`;
+		const [a, c] = candidates(seed, realm, term);
+		const backed = e.backed[key];
+		b.append(h('div', { class: 'dim' }, `A vote is coming: ${a} or ${c}.${backed !== undefined ? ` You have backed ${backed ? c : a}.` : ''}`));
+		if (backed === undefined) {
+			([a, c] as const).forEach((name, side) => b.append(row(`Back ${name}`, 'Gold to the right hands may tip the vote.', h('span', { class: 'p' }, `${BACK_COST}g`), btn('Back', () => {
+				if (p.gold < BACK_COST) return;
+				p.gold -= BACK_COST;
+				e.backed[key] = side as 0 | 1;
+				done();
+			}, p.gold < BACK_COST))));
+		}
+	}
+	const owed = Object.entries(e.backed).find(([k]) => {
+		const [rl, tm] = k.split(':').map(Number);
+		return rl === realm && Math.floor((S.day - 1) / (4 * 360)) >= tm && !(e.settled ??= {})[k] && reign(seed, rl, S.day, e.backed, st?.ruler).term >= tm;
+	});
+	if (owed) {
+		const [rl, tm] = owed[0].split(':').map(Number);
+		(e.settled ??= {})[owed[0]] = true;
+		if (winner(seed, rl, tm, e.backed[owed[0]]) === e.backed[owed[0]]) {
+			e.favours = Math.min(3, e.favours + 1);
+			ui.log('The one you backed won, and has not forgotten. Titles cost less.', 'gold');
+		} else ui.log('The one you backed lost. The gold is gone.', 'bad');
+	}
+
+	const sv = e.service;
+	b.append(h('h3', null, sv ? `In the army of ${realmName(sv.realm)}` : 'The army'));
+	if (!sv) {
+		b.append(row('Enlist', `Pay from ${RANKS[0].pay}g a day, rising with service.`, btn('Enlist', () => {
+			e.service = { realm, since: S.day, lastStand: 0 };
+			ui.log(`You take the oath to ${realmName(realm)}.`, 'gold');
+			done();
+		})));
+		return;
+	}
+	const rk = rankIn(sv.since, S.day);
+	b.append(h('div', { class: 'dim' }, `${rk.name}, ${S.day - sv.since} days served, ${rk.pay}g a day.`));
+	const siege = siegeOf(town.id);
+	if (siege && realm === sv.realm) {
+		b.append(row('Man the walls', `${town.name} is under siege. A stand may break it, or cost you.`, btn('Fight', () => {
+			if (sv.lastStand === S.day) return;
+			sv.lastStand = S.day;
+			if (Math.random() < standChance(rankIndex(sv.since, S.day), effAttr(p, 'str'))) {
+				siege.progress = Math.max(0, siege.progress - 30);
+				p.gold += 100;
+				gainXp(p, 40 + p.lvl * 3).forEach((m) => ui.log(m, 'gold'));
+				recordDeed(town.id, `held the walls of ${town.name}`, 3);
+				ui.log('You hold your stretch of wall. The enemy falls back a little.', 'good');
+			} else {
+				siege.progress = Math.min(100, siege.progress + 10);
+				p.hp = Math.max(1, p.hp - Math.round(p.hp * 0.4));
+				ui.log('The wall is breached under you, and you are hurt.', 'bad');
+			}
+			done();
+		}, sv.lastStand === S.day)));
+	}
+	if (realm !== sv.realm) b.append(h('div', { class: 'dim' }, 'You serve another realm; here you are only a visitor in uniform.'));
+	b.append(btn('Take your discharge', () => {
+		e.service = undefined;
+		done();
+	}));
+}
+
+/** a feast's contests, once each per feast */
+function feast(b: HTMLElement, town: import('../types').Settlement, done: () => void): void {
+	const cal = localCalendar(S.world, town, S.day);
+	if (!cal.feast) return;
+	const p = S.player;
+	const e = estate();
+	const key = `${town.id}:${cal.feast.name}:${cal.year}`;
+	const entered = (e.contests[key] ??= []);
+	b.append(h('h3', null, `${cal.feast.name}: contests`), h('div', { class: 'dim' }, 'Banners are up and the square is crowded.'));
+	for (const [id, c] of Object.entries(CONTESTS) as [Contest, (typeof CONTESTS)[Contest]][]) {
+		b.append(row(c.name, `Entry ${c.fee}g; the winner takes ${PRIZE}g and the crowd's good word.`, btn(entered.includes(id) ? 'Entered' : 'Enter', () => {
+			if (p.gold < c.fee) return;
+			p.gold -= c.fee;
+			entered.push(id);
+			const skill = id === 'archery' ? (p.skills.archery ?? 0) / 10 : id === 'wrestling' ? (p.skills.handToHand ?? 0) / 10 : 0;
+			const res = contest(id, effAttr(p, c.attr), skill, Math.random(), town.id, S.day);
+			if (res.won) {
+				p.gold += PRIZE;
+				recordDeed(town.id, `won the ${c.name.toLowerCase()} at ${cal.feast!.name}`, 2);
+				ui.log(`You win the ${c.name.toLowerCase()}! (${res.mine} to ${res.best})`, 'gold');
+			} else ui.log(`You lose the ${c.name.toLowerCase()}. (${res.mine} to ${res.best})`, 'info');
+			done();
+		}, entered.includes(id) || p.gold < c.fee)));
 	}
 }
 

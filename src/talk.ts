@@ -1,5 +1,9 @@
 import { localGuild } from './guilds';
 import { isNight } from './blackmarket';
+import { estate } from './estate';
+import { hash } from './rng';
+import { COURT_COST, canCourt, lifeLine } from './folklife';
+import { renownAt, recordDeed } from './worldlife';
 import { gossipLine } from './gazette';
 import { headBox } from './feel';
 import { comrades } from './banter';
@@ -92,6 +96,7 @@ export function openTalkHub(npc: Npc, cb: TalkCallbacks) {
 	let line = greet(npc);
 	const hearsay = curSet ? gossipLine(npc.id, curSet) : null;
 	if (hearsay) line += ` ${hearsay}`;
+	if (curSet && npc.role !== 'villager' && hash(npc.id, Math.floor(S.day / 5)) % 4 === 0) line += ` ${lifeLine(`${curSet.id}|${npc.role}`, S.day)}`;
 	const roots = rootTopics(npc);
 	let followUps: Topic[] = [];
 	let voiceNote = '';
@@ -113,6 +118,20 @@ export function openTalkHub(npc: Npc, cb: TalkCallbacks) {
 		if (npc.role === 'temple') menu.append(btn('Temple Services', () => cb.templeScreen()));
 		if (npc.role === 'bank') menu.append(btn('Province Bank', () => cb.bankScreen()));
 		if (npc.role === 'ruler') menu.append(btn('Royal Court', () => cb.guild()));
+		if (npc.role === 'villager' && curSet) {
+			const e = estate();
+			const fav = curSet ? renownAt(curSet).score : 0;
+			if (e.spouse) menu.append(h('div', { class: 'dim' }, `You are wed to ${e.spouse.name}.`));
+			else menu.append(btn(`Court ${npc.name} (${COURT_COST}g)`, () => {
+				const t = canCourt(fav, p.gold, hash(npc.id, S.day));
+				if (t) { ui.log(t, 'info'); return; }
+				p.gold -= COURT_COST;
+				e.spouse = { name: npc.name, town: curSet.id, since: S.day };
+				recordDeed(curSet.id, `wed ${npc.name}`, 2);
+				ui.log(`${npc.name} says yes. You are wed, and a household is kept for you.`, 'gold');
+				cb.refresh();
+			}));
+		}
 
 		// Wanderer Oath / Hospitality Ritual
 		const didRitual = S.ritualsDone.includes(npc.id);

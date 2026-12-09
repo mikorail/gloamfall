@@ -320,28 +320,28 @@ Some items may extend systems listed as done earlier; check what exists before b
 - [x] Ending screen: chronicle of your life
 
 ### 59. Living World II
-- [ ] NPCs age, marry, die, leave heirs
-- [ ] Join armies, fight sieges, defend walls
+- [x] Post-holders (smith, inn, guild…) age, marry, die and pass the work to an heir, worked from the day (`folklife.ts`); you can court and wed a villager (no named-NPC deaths for imported persons, no player heirs)
+- [x] Enlist in a realm's army (ranks, pay) and man the walls of a besieged town of that realm (`folklife.ts`, town hall; no field battles)
 - [x] Plague spreading outward from one big town, nearer towns first (`hardship.ts`; the sick town is shown in news, prices, and can infect you on entry; not truly along roads)
 - [x] Famine from failed harvests (`hardship.ts`, prices up, news near you)
 - [x] Pay relief at the notice board to end famine, plague, or lately-conquered ruin (`giveAid`, renown)
-- [ ] Elections, coups, succession
+- [x] Realm terms of four years end in vote, coup or succession; back a candidate; coups unsettle prices and news (`folklife.ts`)
 - [x] Gossip: neighbours name a made-up named source for your deeds (`gazette.ts`)
 - [x] Criers on arrival and a broadsheet on the notice board (`gazette.ts`)
-- [ ] Festivals with decorations and minigames
+- [x] Feast-day contests (wrestling, archery, riddles) at the town hall; no 3D decorations
 - [x] Night market: thieves' contact after dark, cheap goods, fence (`blackmarket.ts`)
 
 ### 60. Player Progression
 - [x] Own up to three businesses that earn by the day, hurt by famine, plague and siege (`estate.ts`)
 - [x] Titles Esquire to Duke by standing and gold; rent, tax every 30 days, lapse after three (`estate.ts`; land is rent only, no map holdings)
 - [x] Found a village at an outpost; settlers arrive every 4 days and pay a levy (`outposts.ts`)
-- [ ] Hire guards and workers
+- [x] Hire guards and workers for your holdings (wages, takings, siege resilience)
 - [x] Trophy wall: great beasts slain are listed at home
 - [x] Furnish your house: bed, hearth, shelves, strongbox
-- [ ] Skill perks with choices
+- [x] Each mastery mark asks for a choice: keen or steady (journal)
 - [x] Remains of a boss forge a legendary weapon or armour at home
 - [x] Scars (small damage resistance), years (attributes shift), plague caught in sick towns
-- [ ] New Game+ on the same world, years later
+- [x] New Game+ keeps the world and moves it five years on
 
 ### 61. Dungeons II
 - [x] More puzzles: rune order, light crystals (turning one turns the next), two weight plates (levers already open gates; true light beams not made)

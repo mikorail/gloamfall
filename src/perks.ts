@@ -1,4 +1,5 @@
 // Mastery: a skill grants something lasting at 25, 50 and 75.
+import { estate } from './estate';
 import { S } from './state';
 import type { SkillId } from './types';
 
@@ -25,9 +26,14 @@ export const MASTERY: Partial<Record<SkillId, Mastery>> = {
 
 /** how many of the three marks a skill has passed */
 export const rank = (skill: SkillId, value = S.player.skills?.[skill] ?? 0) => MARKS.filter((m) => value >= m).length;
-export const damageBonus = (skill: SkillId) => 1 + (MASTERY[skill] ? rank(skill) * 0.08 : 0);
-export const speedBonus = () => 1 + rank('athletics') * 0.05;
-export const priceBonus = () => rank('mercantile') * 0.03;
+/** at each mark a skill's holder picks how the mastery sits: keen sharpens its gift, steady turns blows aside */
+export const edgeKey = (skill: SkillId, r: number) => `${skill}:${r}`;
+export const keenCount = (skill: SkillId) => [1, 2, 3].filter((r) => estate().edges[edgeKey(skill, r)] === 'keen').length;
+/** marks passed with no choice yet */
+export const unchosen = (skill: SkillId) => [1, 2, 3].filter((r) => r <= rank(skill) && !estate().edges[edgeKey(skill, r)]);
+export const damageBonus = (skill: SkillId) => 1 + (MASTERY[skill] ? rank(skill) * 0.08 + keenCount(skill) * 0.04 : 0);
+export const speedBonus = () => 1 + rank('athletics') * 0.05 + keenCount('athletics') * 0.03;
+export const priceBonus = () => rank('mercantile') * 0.03 + keenCount('mercantile') * 0.02;
 
 /** the title earned by moving a skill from one value to another, if a mark was crossed */
 export function earned(skill: SkillId, before: number, after: number): string | null {
