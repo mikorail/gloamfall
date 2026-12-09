@@ -8,6 +8,8 @@ import { tickSaga } from './saga';
 import { deathSpared } from './faith';
 import { speedBonus } from './perks';
 import { tickTimes } from './worldlife';
+import { setToday } from './aging';
+import { estate, tick as tickEstate, townMood } from './estate';
 import type { CultureRite } from './types';
 import * as THREE from 'three';
 import { audio,prefs } from './audio';
@@ -778,6 +780,9 @@ export class Game {
 		const lwNews = tickLivingWorld(S.livingWorld, S.world, S.day);
 		if (lwNews) ui.log(lwNews, 'info');
 		for (const line of tickTimes()) ui.log(line, 'bad');
+		setToday(S.day);
+		const crown = tickEstate(estate(), S.day, townMood);
+		if (crown) ui.log(crown, 'bad');
 		for (const n of tickSaga()) ui.log(n.text, n.good ? 'good' : 'bad');
 		const survWarn = tickSurvival(S.empire.survival, dt, this.wild?.climate ?? this.curSettlement().climate);
 		if (survWarn && Math.random() < 0.02) ui.log(survWarn, 'bad');

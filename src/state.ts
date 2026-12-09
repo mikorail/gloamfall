@@ -1,4 +1,5 @@
 import type { Pin } from './guide';
+import type { Estate } from './estate';
 import type { Outpost } from './outposts';
 import type { Times } from './worldlife';
 import type { Universe } from './universe';
@@ -102,6 +103,9 @@ export interface GameState {
 	hasBoat?: boolean;
 	/** land bought in the open country */
 	outposts?: Outpost[];
+	estate?: Estate;
+	/** night market goods already bought, by town and day */
+	nightSold?: Record<string, number[]>;
 	/** towns the player is exiled from, until the given day */
 	banished?: Record<string, number>;
 	/** travel passes held, by realm id, until the given day */
@@ -198,6 +202,8 @@ export function resetState(p: Player, customWorld?: OverworldData) {
 	S.tracked = undefined;
 	S.heard = [];
 	S.outposts = [];
+	S.estate = undefined;
+	S.nightSold = undefined;
 	S.banished = {};
 	S.passes = {};
 	S.lastRealm = undefined;
@@ -375,7 +381,7 @@ export async function load(): Promise<boolean> {
 		const d = await readSave();
 		if (!d) return false;
 		// fields a save does not carry must not linger from the game being left
-		for (const k of ['pins', 'tracked', 'heard', 'hasBoat', 'outposts', 'mount', 'times', 'banished', 'passes', 'phrases', 'attended', 'offences', 'lastRealm', 'lastVisited', 'lastCrime', 'slain', 'tutorial', 'tales', 'saga', 'favour', 'sparedDay'] as const) delete S[k];
+		for (const k of ['pins', 'tracked', 'heard', 'hasBoat', 'outposts', 'mount', 'times', 'banished', 'passes', 'phrases', 'attended', 'offences', 'lastRealm', 'lastVisited', 'lastCrime', 'slain', 'tutorial', 'tales', 'saga', 'favour', 'sparedDay', 'estate', 'nightSold'] as const) delete S[k];
 		Object.assign(S, d);
 		S.universe = d.universe;
 		S.roadDone = d.roadDone ?? [];

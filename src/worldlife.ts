@@ -1,5 +1,6 @@
 // The world getting on without you: wars and the towns they take, refugees, prices, and how word travels.
 // Everything here is an overlay on the saved state; the imported world itself is never changed.
+import { beginningOn, famineAt, plagueAt, type Place } from './hardship';
 import { RNG, hash } from './rng';
 import { S } from './state';
 import type { Settlement } from './types';
@@ -42,6 +43,8 @@ export interface Times {
 	refugees: Record<string, number>;
 	news: Tidings[];
 	deeds: Deed[];
+	/** the day each town last had help: relief against hunger and sickness, or its walls rebuilt */
+	aid?: Record<string, number>;
 }
 
 const MAX_FRONTS = 5;
@@ -62,6 +65,9 @@ const realmName = (id: number) => S.world.states.find((s) => s.id === id)?.name 
 export const realmOfTown = (s: Settlement): number | undefined => times().taken[s.id]?.by ?? s.stateId;
 const gap = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 export const siegeOf = (id: string) => times().fronts.find((f) => f.target === id) ?? null;
+const places = (): Place[] => S.world.settlements.map((s) => ({ id: s.id, x: s.x, y: s.y, layer: s.layer, pop: s.pop }));
+export const hungry = (id: string, day = S.day) => famineAt(S.world.seed, id, day, times().aid?.[id] ?? 0);
+export const sick = (id: string, day = S.day) => plagueAt(S.world.seed, places(), id, day, times().aid?.[id] ?? 0);
 export const shelters = (id: string) => (times().refugees[id] ?? 0) >= S.day;
 
 function report(t: Times, day: number, at: Settlement, text: string, garbled?: string) {
@@ -102,8 +108,17 @@ function quarrels(): { from: Settlement; target: Settlement; attacker: number; d
 	return out;
 }
 
+/** only trouble within a few days' ride is carried as news; the rest still happens, quietly */
+const nearPlayer = (at: Settlement) => at.layer === S.world.settlements.find((s) => s.id === S.settlementId)?.layer && Math.hypot(at.x - (S.world.settlements.find((s) => s.id === S.settlementId)?.x ?? 0), at.y - (S.world.settlements.find((s) => s.id === S.settlementId)?.y ?? 0)) < 60;
+
 function passDay(t: Times, day: number) {
 	const rng = new RNG(hash(S.world.seed, 'war', day));
+	for (const b of beginningOn(S.world.seed, places(), day)) {
+		const at = town(b.id);
+		if (!at || t.aid?.[b.id] === day || !nearPlayer(at)) continue;
+		if (b.kind === 'famine') report(t, day, at, `The harvest failed around ${at.name}; bread is dear and the poor are hungry.`, `${at.name} is starving, and they say the dead lie in the streets.`);
+		else report(t, day, at, `A sickness has come to ${at.name}.`, `${at.name} has been shut up and left to die of the plague.`);
+	}
 	for (const f of [...t.fronts]) {
 		const at = town(f.target);
 		if (!at) continue;
@@ -193,9 +208,30 @@ export function marketAt(at: Settlement): { factor: number; why: string[] } {
 	if (siegeOf(at.id)) add(0.4, 'the siege');
 	else if (t.fronts.some((f) => { const s = town(f.target); return !!s && gap(s, at) <= 5; })) add(0.12, 'fighting on the roads');
 	if (shelters(at.id)) add(0.15, 'refugees to feed');
-	if (t.taken[at.id] && S.day - t.taken[at.id].day <= 15) add(0.18, 'a new master and new levies');
+	if (hungry(at.id)) add(0.45, 'famine');
+	if (sick(at.id)) add(0.12, 'sickness in the streets');
+	if (t.taken[at.id] && S.day - t.taken[at.id].day <= 15 && (t.aid?.[at.id] ?? 0) < t.taken[at.id].day) add(0.18, 'a new master and new levies');
 	if (S.worldSim.disasters.some((d) => d.settlementId === at.id && d.dayEnd >= S.day)) add(0.25, 'the disaster');
 	const trade = S.livingWorld?.economy.priceIndex ?? 1;
 	if (Math.abs(trade - 1) >= 0.08) add(trade - 1, trade > 1 ? 'raided supply trains' : 'plentiful convoys');
-	return { factor: Math.max(0.75, Math.min(1.9, factor)), why };
+	return { factor: Math.max(0.75, Math.min(2.4, factor)), why };
+}
+
+// ---------- help for the stricken ----------
+/** a town in trouble that money could ease: hunger, sickness, or walls lately thrown down */
+export function troubleOf(at: Settlement): string | null {
+	const aid = times().aid?.[at.id] ?? 0;
+	const taken = times().taken[at.id];
+	if (hungry(at.id) && aid < S.day) return 'hunger';
+	if (sick(at.id) && aid < S.day) return 'sickness';
+	if (taken && S.day - taken.day <= 60 && aid < taken.day) return 'ruin';
+	return null;
+}
+
+export function giveAid(at: Settlement, cost: number): boolean {
+	if (!troubleOf(at) || S.player.gold < cost) return false;
+	S.player.gold -= cost;
+	(times().aid ??= {})[at.id] = S.day;
+	recordDeed(at.id, `paid to ease the suffering of ${at.name}`, 4);
+	return true;
 }

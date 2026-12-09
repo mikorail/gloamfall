@@ -1,4 +1,5 @@
 import { stepTaken } from '../tutorial';
+import { townHall } from './holdings';
 import { dailyDungeon, dailyPrize, today } from '../lairs';
 // The town notice board: new work, work to be paid, and the place to name a culprit.
 import { PASS_DAYS, hasPass, passPrice } from '../lawcraft';
@@ -107,6 +108,8 @@ export function noticeBoard() {
 				}, hasPass(realm.id) || S.player.gold < passPrice))
 			: '';
 
+		const townHallBox = h('div', null);
+		townHall(townHallBox, again);
 		const trial = dailyDungeon(today(), S.player.lvl);
 		const beaten = !!S.dungeons[trial.id]?.cleared;
 		const challenge = row(trial.name, `${trial.blurb} Two floors of ${trial.theme}; ${dailyPrize(S.player.lvl)}g for its master.`, btn(beaten ? 'Won' : 'Enter', () => {
@@ -119,6 +122,7 @@ export function noticeBoard() {
 		b.append(
 			h('h2', null, `Notice Board — ${town.name}`),
 			pass,
+			townHallBox,
 			h('h3', null, 'The day’s trial'),
 			challenge,
 			h('h3', null, 'Your jobs from here'),

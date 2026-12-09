@@ -322,25 +322,25 @@ Some items may extend systems listed as done earlier; check what exists before b
 ### 59. Living World II
 - [ ] NPCs age, marry, die, leave heirs
 - [ ] Join armies, fight sieges, defend walls
-- [ ] Plague spreading along trade routes
-- [ ] Famine from failed harvests
-- [ ] Rebuild ruined towns with your money
+- [x] Plague spreading outward from one big town, nearer towns first (`hardship.ts`; the sick town is shown in news, prices, and can infect you on entry; not truly along roads)
+- [x] Famine from failed harvests (`hardship.ts`, prices up, news near you)
+- [x] Pay relief at the notice board to end famine, plague, or lately-conquered ruin (`giveAid`, renown)
 - [ ] Elections, coups, succession
-- [ ] Gossip passing between named NPCs
-- [ ] Criers and broadsheets reporting your deeds
+- [x] Gossip: neighbours name a made-up named source for your deeds (`gazette.ts`)
+- [x] Criers on arrival and a broadsheet on the notice board (`gazette.ts`)
 - [ ] Festivals with decorations and minigames
-- [ ] Night market and black market
+- [x] Night market: thieves' contact after dark, cheap goods, fence (`blackmarket.ts`)
 
 ### 60. Player Progression
-- [ ] Own a business: shop, inn, caravan
-- [ ] Noble titles, land, taxes
-- [ ] Found a village at your outpost; settlers arrive
+- [x] Own up to three businesses that earn by the day, hurt by famine, plague and siege (`estate.ts`)
+- [x] Titles Esquire to Duke by standing and gold; rent, tax every 30 days, lapse after three (`estate.ts`; land is rent only, no map holdings)
+- [x] Found a village at an outpost; settlers arrive every 4 days and pay a levy (`outposts.ts`)
 - [ ] Hire guards and workers
-- [ ] Trophy wall at home
-- [ ] Furnish your house
+- [x] Trophy wall: great beasts slain are listed at home
+- [x] Furnish your house: bed, hearth, shelves, strongbox
 - [ ] Skill perks with choices
-- [ ] Legendary crafting from boss parts
-- [ ] Diseases, scars, aging
+- [x] Remains of a boss forge a legendary weapon or armour at home
+- [x] Scars (small damage resistance), years (attributes shift), plague caught in sick towns
 - [ ] New Game+ on the same world, years later
 
 ### 61. Dungeons II

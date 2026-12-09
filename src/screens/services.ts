@@ -7,6 +7,8 @@ import { refillGadgets } from '../stealth';
 import { craftingScreen } from './works';
 import { fill, settingOf } from '../speech';
 import { marketScreen } from './market';
+import { homeExtras, nightMarket } from './holdings';
+import { estate } from '../estate';
 import { banish, breakTaboo, sentenceFor } from '../lawcraft';
 import { rewardLoyalty } from '../banter';
 import { marketAt, recordDeed } from '../worldlife';
@@ -616,6 +618,27 @@ export function bankScreen() {
 }
 
 // ---------- player house ----------
+/** what a furnished home gives for a night's sleep */
+function homeRest(): string {
+	const p = S.player;
+	const f = estate().furnishings;
+	const out: string[] = [];
+	if (f.includes('bed') && p.affliction !== 'none') {
+		p.affliction = 'none';
+		p.beastForm = false;
+		out.push('The sickness is gone by morning.');
+	}
+	if (f.includes('hearth')) {
+		hooks.applyBuff({ kind: 'shield', power: 5, dur: 240 });
+		out.push('The hearth’s warmth stays with you.');
+	}
+	if (f.includes('shelves')) {
+		gainXp(p, 20 + p.lvl * 2).forEach((m) => ui.log(m, 'gold'));
+		out.push('You read late and learn something.');
+	}
+	return out.length ? ` ${out.join(' ')}` : '';
+}
+
 export function houseScreen() {
 	const render = (b: HTMLElement) => {
 		const p = S.player;
@@ -630,18 +653,22 @@ export function houseScreen() {
 			if (it.kind === 'relic') continue;
 			pList.append(h('div', { class: 'row' }, h('div', { class: 'n' }, it.name), btn('Store', () => { p.inv.splice(p.inv.indexOf(it), 1); stash.push(it); save(); ui.rerender(render); })));
 		}
+		const homeBox = h('div', null);
+		homeExtras(homeBox, () => ui.rerender(render));
 		b.append(
 			h('h2', null, 'Your Residence'),
 			btn('Sleep Until Morning (Free)', () => {
 				p.hp = maxHp(p);
 				p.mp = maxMp(p);
 				sleepUntilMorning();
+				const gifts = homeRest();
 				save();
 				hooks.refresh();
-				ui.log('You sleep soundly in your own bed.', 'good');
+				ui.log('You sleep soundly in your own bed.' + gifts, 'good');
 				ui.close();
 			}),
 			h('div', { class: 'cols' }, h('div', null, h('h3', null, 'House Chest'), sList), h('div', null, h('h3', null, 'Your Pack'), pList)),
+			homeBox,
 			h('div', { class: 'foot' }, btn('Close', () => ui.close())),
 		);
 	};
@@ -958,6 +985,7 @@ export function dialogue(npc: Npc) {
 		guild,
 		magesGuild,
 		thievesGuild,
+		nightMarket,
 		templeScreen,
 		bankScreen,
 		arrestDialog,

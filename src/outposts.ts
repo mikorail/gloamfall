@@ -11,6 +11,9 @@ export interface Outpost {
 	built: string[];
 	/** the day the garden was last gathered */
 	picked: number;
+	/** the day settlers were first called, and the day their levy was last taken */
+	founded?: number;
+	levied?: number;
 }
 
 export const PLOT_COST = 250;
@@ -58,5 +61,35 @@ export function gather(o: Outpost, uid: () => number): number {
 		S.player.inv.push(crop);
 	}
 	if (n) o.picked = S.day;
+	return n;
+}
+
+// ---------- a village on your ground ----------
+export const FOUND_COST = 300;
+export const MAX_SETTLERS = 12;
+/** days between one family arriving and the next */
+export const ARRIVAL_DAYS = 4;
+export const LEVY_PER_HEAD = 2;
+export const LEVY_DAYS = 20;
+
+export const canFound = (o: Outpost) => !o.founded && o.built.includes('tent') && o.built.includes('garden') && o.built.includes('palisade');
+export const settlers = (o: Outpost, day = S.day) => (o.founded ? Math.min(MAX_SETTLERS, Math.floor((day - o.founded) / ARRIVAL_DAYS)) : 0);
+
+export function found(o: Outpost): boolean {
+	if (!canFound(o) || S.player.gold < FOUND_COST) return false;
+	S.player.gold -= FOUND_COST;
+	o.founded = S.day;
+	o.levied = S.day;
+	return true;
+}
+
+export const levyDue = (o: Outpost, day = S.day) => (o.founded ? settlers(o, day) * LEVY_PER_HEAD * Math.min(LEVY_DAYS, Math.max(0, day - (o.levied ?? day))) : 0);
+
+export function collectLevy(o: Outpost): number {
+	const n = levyDue(o);
+	if (n) {
+		S.player.gold += n;
+		o.levied = S.day;
+	}
 	return n;
 }

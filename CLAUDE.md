@@ -80,6 +80,8 @@ Daggerfall-inspired first-person RPG. Standalone TypeScript + Three.js + Vite 7 
 
 - Town stories: `stories.ts` (`TALES`) one per town, three `makeJob` beats (`Quest.tale`), next beat taken up in `settleQuest`; the last is decided on the notice board (`choose`), remembered in `S.tales` and priced by `townPerks`.
 
+- Estate and hardship: `hardship.ts` (pure: famine from the harvest roll, plague spreading from one big town; hooked in `worldlife.ts` as `hungry`/`sick`, price factor, news near the player, `giveAid` relief in `Times.aid`) · `estate.ts` (`S.estate`: businesses, title and tax, trophies, furniture, scars, `forgeLegend`; ticked from `Game.update`) · `aging.ts` (years shift attributes in `effAttr`) · `gazette.ts` broadsheet, criers, gossip · `blackmarket.ts` night stock and fence · `screens/holdings.ts` (town hall on the notice board, home extras, night market) · village in `outposts.ts` (`found`, `levyDue`).
+
 ## Rules
 - Dungeon floors regenerate from seed on every entry; never store generated maps, only overlay state (`killed`, `opened`, `unlocked`, `secrets`, `traps`). New entities must append to `ents` after existing rng draws so saved indices never shift.
 - Quest relic chests are added at load time for active `retrieve`/`main` quests (key `q:<id>`), not part of generation.

@@ -1,3 +1,4 @@
+import { agingNow } from './aging';
 import { POTIONS, makeArmor, makeBow, makeShield, makeWeapon } from './items';
 import { starterSpells } from './magic';
 import { RNG } from './rng';
@@ -37,6 +38,7 @@ export function effAttr(p: Player, k: keyof Attrs): number {
 	if (p.affliction === 'vampire' && (k === 'str' || k === 'agi')) v += 3;
 	if (p.affliction === 'werewolf' && p.beastForm && (k === 'str' || k === 'agi' || k === 'end')) v += 6;
 	if (p.affliction === 'plague' || p.affliction === 'bloodrot') v = Math.max(3, v - 2);
+	if (k === 'str' || k === 'agi' || k === 'int' || k === 'end') v = Math.max(3, v + agingNow(k));
 	return v;
 }
 

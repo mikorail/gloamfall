@@ -7,6 +7,7 @@ import {
 	noticeBoard, overworldMap, pauseMenu, petsScreen, savesScreen, shop, spellbook, templeScreen,
 	thievesGuild, worldHubScreen,
 } from './screens';
+import { nightMarket } from './screens/holdings';
 import { S, saveHooks } from './state';
 import { h, ui } from './ui';
 import type { Game } from './game';
@@ -182,7 +183,7 @@ export async function smokeTest(game: Game, note: (line: string) => void = () =>
 			spellbook, journal, overworldMap, automap, pauseMenu, cookingScreen, companionsScreen, craftingScreen,
 			marketScreen, heardScreen, keysScreen, savesScreen, bestiaryScreen, petsScreen, noticeBoard,
 			smith: () => shop('smith'), alch: () => shop('alch'), alchemyScreen, magesGuild, thievesGuild,
-			templeScreen, bankScreen, houseScreen, inn, guild,
+			templeScreen, bankScreen, houseScreen, inn, guild, nightMarket,
 		};
 		for (const tab of ['hunters', 'orgs', 'trade', 'limbs', 'sail', 'life', 'rifts'] as const) screens[`hub ${tab}`] = () => worldHubScreen(tab);
 		for (const [name, open] of Object.entries(screens)) await run(`screen ${name}`, open);

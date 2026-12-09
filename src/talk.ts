@@ -1,4 +1,6 @@
 import { localGuild } from './guilds';
+import { isNight } from './blackmarket';
+import { gossipLine } from './gazette';
 import { headBox } from './feel';
 import { comrades } from './banter';
 import { audio } from './audio';
@@ -22,6 +24,7 @@ export interface TalkCallbacks {
 	guild: () => void;
 	magesGuild: () => void;
 	thievesGuild: () => void;
+	nightMarket: () => void;
 	templeScreen: () => void;
 	bankScreen: () => void;
 	arrestDialog: () => void;
@@ -87,6 +90,8 @@ export function openTalkHub(npc: Npc, cb: TalkCallbacks) {
 
 	const face = portrait(npc);
 	let line = greet(npc);
+	const hearsay = curSet ? gossipLine(npc.id, curSet) : null;
+	if (hearsay) line += ` ${hearsay}`;
 	const roots = rootTopics(npc);
 	let followUps: Topic[] = [];
 	let voiceNote = '';
@@ -103,6 +108,7 @@ export function openTalkHub(npc: Npc, cb: TalkCallbacks) {
 		if (npc.role === 'inn') menu.append(btn('Inn, Food & Hearth', () => cb.inn()));
 		if (npc.role === 'guild') menu.append(btn('Fighters Guild', () => cb.guild()));
 		if (npc.role === 'mages') menu.append(btn('Mages Guild', () => cb.magesGuild()));
+		if (npc.role === 'thieves' && isNight(S.clock / 60)) menu.append(btn('Night market', () => cb.nightMarket()));
 		if (npc.role === 'thieves') menu.append(btn('Thieves Guild', () => cb.thievesGuild()));
 		if (npc.role === 'temple') menu.append(btn('Temple Services', () => cb.templeScreen()));
 		if (npc.role === 'bank') menu.append(btn('Province Bank', () => cb.bankScreen()));

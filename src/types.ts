@@ -228,6 +228,8 @@ export interface Item {
 	quest?: string;
 	qty?: number;
 	lore?: string;
+	/** forged from a great beast's remains */
+	legend?: boolean;
 	/** the craft that made it and the mark it bears */
 	maker?: string;
 	passive?: 'soulCapture' | 'emberAura' | 'undeadBane' | 'wardProc' | 'bloodRally' | 'voidSight';

@@ -3,7 +3,7 @@ import { audio } from '../audio';
 import { RECIPES, canMake, craft, needText } from '../crafting';
 import { localRecipes } from '../craftwork';
 import { nextUid } from '../items';
-import { WORKS, build, gather, ripe, type Outpost } from '../outposts';
+import { ARRIVAL_DAYS, FOUND_COST, LEVY_PER_HEAD, MAX_SETTLERS, WORKS, build, canFound, collectLevy, found, gather, levyDue, ripe, settlers, type Outpost } from '../outposts';
 import { maxHp, maxMp } from '../player';
 import { S, save, sleepUntilMorning } from '../state';
 import { h, ui } from '../ui';
@@ -66,6 +66,20 @@ export function outpostScreen(o: Outpost, changed: () => void) {
 					again();
 				}, !ripe(o)),
 			),
+			h('h3', null, 'Village'),
+			o.founded
+				? row(`${settlers(o)} settlers`, `Each pays ${LEVY_PER_HEAD}g a day; a new family comes every ${ARRIVAL_DAYS} days, to ${MAX_SETTLERS}.`, h('span', { class: 'p' }, `${levyDue(o)}g`), btn('Collect levy', () => {
+						const n = collectLevy(o);
+						audio.sfx('coin');
+						ui.log(`The settlers bring you ${n}g.`, 'good');
+						again();
+					}, !levyDue(o)))
+				: row('Found a village', 'Needs a tent, garden and palisade. Settlers come on their own once word spreads.', h('span', { class: 'p' }, `${FOUND_COST}g`), btn('Found', () => {
+						if (!found(o)) return;
+						audio.sfx('levelup');
+						ui.log('You raise a banner and call for settlers.', 'gold');
+						again();
+					}, !canFound(o) || p.gold < FOUND_COST)),
 			h('h3', null, 'Building'),
 			...Object.entries(WORKS).map(([id, w]) =>
 				row(w.name, w.desc, h('span', { class: 'p' }, has(id) ? 'built' : `${w.cost}g`), btn('Build', () => {

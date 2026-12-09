@@ -1,3 +1,5 @@
+import { crier } from '../gazette';
+import { sick } from '../worldlife';
 import { STILL, gait } from '../feel';
 import { prefs } from '../audio';
 import { localGuild } from '../guilds';
@@ -139,6 +141,13 @@ export const townlifeMethods = {
 		this.spawnTownNpcs();
 		this.holdRite();
 		this.showTimes(set);
+		const call = crier(set);
+		if (call) ui.log(call, 'info');
+		if (sick(set.id) && S.player.affliction === 'none' && !S.player.traits?.includes('diseaseImmune') && Math.random() < 0.15) {
+			S.player.affliction = 'plague';
+			S.player.afflictionDay = S.day;
+			ui.log('The sickness in these streets has found you. The Temple can cure it.', 'bad');
+		}
 		this.crowd.spawn(this.map, set, S.day, S.worldSim.genre);
 		this.syncCompanions();
 		const remark = Math.random() < 0.7 ? remarkOnTown() : null;

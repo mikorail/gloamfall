@@ -1,3 +1,5 @@
+import { addTrophy, estate, hardened, remains, scar } from '../estate';
+import { recordDeed } from '../worldlife';
 import { banded, bossLook, creatureLook, girthOf } from '../liveries';
 import { part, partsFrom } from '../crafting';
 import { damageBonus } from '../perks';
@@ -659,6 +661,10 @@ export const combatMethods = {
 			const phaseMsg = onShardbearerDefeated(S.souls);
 			this.view.worldPhase = S.souls.worldPhase;
 			ui.log(phaseMsg, 'gold');
+			addTrophy(estate(), m.name, S.loc.kind === 'dungeon' ? S.world.dungeons.find((d) => d.id === (S.loc as { id: string }).id)?.name ?? 'the deep' : 'the wild', S.day);
+			p.inv.push(remains(m.name));
+			ui.log(`You take its remains: they could be forged into something.`, 'info');
+			recordDeed(S.settlementId, `slew ${m.name.replace(/^The /, '')}`, 3);
 			const deed = awardDeed(S.progression, `Slew ${m.name}`);
 			if (deed) ui.log(deed, 'gold');
 		}
@@ -792,9 +798,13 @@ export const combatMethods = {
 		if (hasTrait(p, 'darkWeak') && MONSTERS[m.type]?.fire) raw = Math.round(raw * 1.25);
 		const blockMult = this.blocking && p.eq.offhand ? 0.45 : this.blocking ? 0.7 : 1;
 		if (this.blocking) this.grantSkill('dodging', 1);
-		const dmg = Math.max(1, Math.round(raw * (1 - a / (a + 25)) * blockMult));
+		const dmg = Math.max(1, Math.round(raw * (1 - a / (a + 25)) * blockMult * (1 - hardened(estate()))));
 		p.hp -= dmg;
 		recordPlayerDamageForRally(S.souls, dmg);
+		if (p.hp > 0 && p.hp < maxHp(p) * 0.15) {
+			const mark = scar(estate(), Math.random(), Math.floor(Math.random() * 6));
+			if (mark) ui.log(`That one will leave its mark: ${mark}.`, 'gold');
+		}
 		// the smoke rune goes off once, as the blow that takes you under a quarter lands
 		if (boost.activeRune() === 'lowhp_smoke' && p.hp > 0 && p.hp < maxHp(p) * 0.25 && p.hp + dmg >= maxHp(p) * 0.25) {
 			for (const o of this.monsters) {
