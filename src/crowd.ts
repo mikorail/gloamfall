@@ -8,7 +8,7 @@ import { S } from './state';
 import { RNG, hash } from './rng';
 import { spriteTex } from './sprites';
 import { T, isSolid, type GameMap, type Settlement } from './types';
-import { FIRST, LAST, localName, type NpcRole } from './npc';
+import { type NpcRole, townName } from './npc';
 
 const ARCHETYPES = [
 	'villager', 'villager2', 'merchant', 'banker', 'mage_npc', 'priest', 'guard',
@@ -32,6 +32,7 @@ export interface CrowdPerson {
 	arch: number;
 	nightOwl: boolean;
 	seed: number;
+	name: string;
 }
 
 /**
@@ -78,7 +79,7 @@ export class CrowdSystem {
 		this.people = [];
 	}
 
-	spawn(map: GameMap, settlement: Settlement, day: number, genre: GenreId = 'fantasy') {
+	spawn(map: GameMap, settlement: Settlement, day: number, genre: GenreId = 'fantasy', taken: Set<string> = new Set()) {
 		this.clear();
 		const { w, h, t } = map;
 		const spots: [number, number][] = [];
@@ -138,6 +139,7 @@ export class CrowdSystem {
 			const ang = rng.next() * Math.PI * 2;
 			const sp = 0.65 + rng.next() * 0.55;
 			this.people.push({
+				name: townName(`${settlement.id}:crowd:${i}`, taken),
 				x: sx + 0.15 + rng.next() * 0.7,
 				z: sz + 0.15 + rng.next() * 0.7,
 				vx: Math.cos(ang) * sp,
@@ -251,9 +253,7 @@ export class CrowdSystem {
 			best = p;
 		}
 		if (!best) return null;
-		const fn = FIRST[best.seed % FIRST.length];
-		const ln = LAST[(best.seed >>> 4) % LAST.length];
 		const role: NpcRole = best.arch === this.guardArch ? 'guard' : best.arch === 2 || best.seed % 9 === 0 ? 'patron' : 'villager';
-		return { name: localName(`${fn} ${ln}`), role, id: `crowd:${best.seed}`, x: best.x, z: best.z, face: this.mats[best.arch].map?.image as CanvasImageSource | undefined };
+		return { name: role === 'guard' ? `Watchman ${best.name}` : best.name, role, id: `crowd:${best.name}`, x: best.x, z: best.z, face: this.mats[best.arch].map?.image as CanvasImageSource | undefined };
 	}
 }

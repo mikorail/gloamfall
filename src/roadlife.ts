@@ -1,3 +1,4 @@
+import { townName } from './npc';
 // Life on the roads: carts and travellers that move in real time, wrecks, camps and raids.
 // What stands where depends on the place, the day and the three-hour watch.
 import * as THREE from 'three';
@@ -628,7 +629,10 @@ export class RoadLife {
 		};
 		const repeatable: Kind[] = ['wagon', 'caravan', 'peddler', 'traveller', 'pilgrims', 'patrol', 'hunter'];
 		if (spent && !repeatable.includes(th.kind)) return null;
-		return { label: `[E] ${labels[th.kind]}`, run: () => this.act(th) };
+		// whoever is there has a name, the same one for as long as they are on the road
+		const unpeopled: Kind[] = ['broken', 'camp', 'shrine', 'star'];
+		const who = unpeopled.includes(th.kind) ? '' : ` — ${townName(`thing:${th.id}`)}`;
+		return { label: `[E] ${labels[th.kind]}${who}`, run: () => this.act(th) };
 	}
 
 	/** a short scene with two ways out */

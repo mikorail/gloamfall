@@ -9,6 +9,11 @@ export interface Monster {
 	key: string;
 	type: string;
 	name: string;
+	/** their own name, when they are someone who can think */
+	person?: string;
+	level: number;
+	/** words already spent on them */
+	tried?: string[];
 	x: number;
 	y: number;
 	z: number;

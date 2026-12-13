@@ -1,3 +1,4 @@
+import { townName } from '../npc';
 // What lives in the wild stays put while the window on it moves: carried across each redraw, and
 // newcomers appear only in country that was not shown before.
 import { pickDeepCreature } from '../ecology';
@@ -125,7 +126,7 @@ export const streamingMethods = {
 		const layer = this.wildLayer;
 		const types = layer === 'deep' ? ['spider', 'goblin', 'skeleton'] : layer === 'sea' ? ['spider', 'skeleton', 'bandit'] : wc.climate === 'frost' ? ['wolf', 'frostgiant', 'bandit'] : wc.climate === 'ash' ? ['imp', 'orc', 'bandit'] : ['wolf', 'bandit', 'goblin', 'spider'];
 		const travellers: [string, NpcRole, string][] = [
-			['Caravan Master (Trade on Road)', 'smith', 'merchant'],
+			['Caravan Master', 'smith', 'merchant'],
 			['Caravan Escort Guard', 'guard', 'knight'],
 			['Wandering Pilgrim', 'traveller', 'priest'],
 			['Forest Ranger', 'traveller', 'ranger'],
@@ -185,7 +186,7 @@ export const streamingMethods = {
 				if (folk.rng.chance(0.22)) {
 					const { rng, x, z } = folk;
 					const [nm, role, spr] = rng.pick(travellers);
-					if (free(x, z)) this.spawnNpc(localName(nm), role, spr, x + 0.5, z + 0.5, true);
+					if (free(x, z)) this.spawnNpc(`${townName(`road:${gx},${gz}`)} (${nm})`, role, spr, x + 0.5, z + 0.5, true);
 				}
 
 				// a grazing herd for the hunters to follow

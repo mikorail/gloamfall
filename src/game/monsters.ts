@@ -1,3 +1,4 @@
+import { foe } from '../persona';
 import { prefs } from '../audio';
 import { STILL, LUNGE_TIME, gait, lunge } from '../feel';
 import { approachAngle, callsHelp, flees } from '../tactics';
@@ -118,7 +119,7 @@ export const monstersMethods = {
 				if (d < md.aggro * sneakMult && (d < 2.2 || this.los(m.x, m.z, this.px, this.pz))) {
 					if (!m.boss && tryPacify(S.player, m.type)) {
 						m.pacified = true;
-						ui.log(`Your language skill calms the ${m.name}!`, 'info');
+						ui.log(`Your language skill calms ${foe(m)}!`, 'info');
 					} else {
 						m.chasing = true;
 						m.awareness = 'alerted';

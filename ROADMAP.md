@@ -514,6 +514,18 @@ Some items may extend systems listed as done earlier; check what exists before b
 
 ---
 
+### 84. Megastructures & Open Doors (Wave 17)
+- [ ] Every building enterable, with an interior fitting its use (some have no door today)
+- [ ] Every person talkable: townsfolk, crowds, guards, road travellers, wild folk (audit who is not)
+- [ ] Hostile people talkable too: bandits, cultists and guards on the attack can be parleyed with (threaten, bribe, surrender, persuade)
+- [ ] Mega castle: outer wall, bailey, keep, dungeon, and a siege fight
+- [ ] Mega cave: one huge cavern with a town, lake and fungus woods
+- [ ] Mega bridge: a long town-on-a-bridge with shops, tolls and ambushes
+- [ ] Mega forest: world-trees, dim canopy, root mazes, tree villages
+- [ ] Megacity: linked district maps with their own law, gang and look (biggest burgs only)
+- [ ] Others: great border wall, skeleton town, chained sky islands, buried machine, pyramid necropolis
+- [ ] Limit: a tile holds one height, so bridges are raised roads with nothing passing beneath
+
 ## Cross-Project Comparison: Realmforge vs. Wanderer vs. Gloamfall
 
 | System / Feature | Realmforge (World Sim) | Realmforge Wanderer (2D ASCII/WASM) | Gloamfall (3D First-Person) | Status in Gloamfall |

@@ -1,3 +1,4 @@
+import { SPEAKERS, foe, fullName } from '../persona';
 import { addTrophy, estate, hardened, remains, scar } from '../estate';
 import { recordDeed } from '../worldlife';
 import { banded, bossLook, creatureLook, girthOf } from '../liveries';
@@ -73,6 +74,9 @@ export const combatMethods = {
 		const drawn = outlaw ? outlaw.name : strain && strain.form >= 0 && !md.id.includes('mimic') ? `mv:${strain.form}:${own}` : own;
 		// a shield-bearer carries one where the painting allows
 		const art = role === 'shield' && drawn.startsWith('art:') && !/[.:]s[12]\b/.test(drawn) ? (drawn.split(':').length > 3 ? `${drawn}.s1` : `${drawn}:s1`) : drawn;
+		const label = (role ? `${ROLE_TITLE[role]} ` : '') + ((story?.mainAct === 5 ? villain().replace(/^the /, 'The ') : e.bossName) ?? (boss ? BOSSES[theme].name : strain?.prefix ? `${strain.prefix} ${md.name}` : md.name));
+		// those who can think are somebody; named great ones already are
+		const person = !boss && SPEAKERS.has(md.id) ? fullName(`${S.world.seed}:${key}`) : undefined;
 		const sprite = this.view.sprite(art, size);
 		if (strain && !outlaw) this.view.hueShift(sprite, strain.hue);
 		const ey = e.elev ?? this.elevAt(e.x + 0.5, e.y + 0.5);
@@ -80,7 +84,9 @@ export const combatMethods = {
 			key,
 			type: md.id,
 			role,
-			name: (role ? `${ROLE_TITLE[role]} ` : '') + ((story?.mainAct === 5 ? villain().replace(/^the /, 'The ') : e.bossName) ?? (boss ? BOSSES[theme].name : strain?.prefix ? `${strain.prefix} ${md.name}` : md.name)),
+			person,
+			level: e.level,
+			name: person ? `${person} the ${label}` : label,
 			x: e.x + 0.5,
 			y: ey,
 			z: e.y + 0.5,
@@ -633,7 +639,7 @@ export const combatMethods = {
 				m.yielded = true;
 				m.chasing = false;
 				m.pacified = true;
-				ui.log(`The ${m.name} throws down their arms! Press E to take a ransom or let them go.`, 'gold');
+				ui.log(`${foe(m, true)} throws down their arms! Press E to take a ransom or let them go.`, 'gold');
 			}
 			return;
 		}
@@ -679,7 +685,7 @@ export const combatMethods = {
 		}
 		if (S.loc.kind === 'dungeon') dstate(S.loc.id).killed.push(m.key);
 		else this.markGone(m.key);
-		ui.log(`The ${m.name.replace(/^The /, '')} dies. (+${m.xp} xp)`, 'good');
+		ui.log(`${foe(m, true)} dies. (+${m.xp} xp)`, 'good');
 		const lv = gainXp(p, m.xp);
 		if (lv.length) audio.sfx('levelup');
 		lv.forEach((s) => ui.log(s, 'gold'));
@@ -734,7 +740,7 @@ export const combatMethods = {
 	},
 
 	/** settle with one who has yielded: their purse, or their freedom */
-	spare(this: Game, m: Monster, ransom: boolean): void {
+	spare(this: Game, m: Monster, ransom: boolean, talked = false): void {
 		const i = this.monsters.indexOf(m);
 		if (i < 0) return;
 		this.monsters.splice(i, 1);
@@ -747,11 +753,11 @@ export const combatMethods = {
 			const gold = ransomFor(m.xp);
 			S.player.gold += gold;
 			audio.sfx('coin');
-			ui.log(`The ${m.name} buys their life for ${gold}g and runs. (+${xp} xp)`, 'good');
+			ui.log(`${foe(m, true)} buys their life for ${gold}g and runs. (+${xp} xp)`, 'good');
 		} else {
 			const town = this.curSettlement();
 			S.society.regionRep[town.region] = (S.society.regionRep[town.region] ?? 0) + 2;
-			ui.log(`You let the ${m.name} go. Word of your mercy travels. (+${xp} xp, +2 standing)`, 'good');
+			if (!talked) ui.log(`You let ${foe(m)} go. Word of your mercy travels. (+${xp} xp, +2 standing)`, 'good');
 		}
 		this.refreshHud();
 		save();
@@ -792,7 +798,7 @@ export const combatMethods = {
 		const chance = Math.max(0.25, Math.min(0.9, 0.8 - effAttr(p, 'agi') * 0.01 - dodgeSk * 0.003 - a * 0.004));
 		if (Math.random() > chance) {
 			this.grantSkill('dodging', 1);
-			return ui.log(`You dodge the ${m.name}'s blow.`, '');
+			return ui.log(`You dodge ${foe(m)}'s blow.`, '');
 		}
 		let raw = m.dmg[0] + Math.floor(Math.random() * (m.dmg[1] - m.dmg[0] + 1));
 		if (hasTrait(p, 'darkWeak') && MONSTERS[m.type]?.fire) raw = Math.round(raw * 1.25);
@@ -827,7 +833,7 @@ export const combatMethods = {
 		}
 		ui.hurt();
 		audio.sfx('hurt');
-		ui.log(`The ${m.name.replace(/^The /, '')} hits you for ${dmg}${this.blocking ? ' (blocked)' : ''}.`, 'bad');
+		ui.log(`${foe(m, true)} hits you for ${dmg}${this.blocking ? ' (blocked)' : ''}.`, 'bad');
 		if (dmg >= 5 && Math.random() < 0.25) {
 			const limbMsg = damagePlayerLimb(S.limbs, dmg);
 			if (limbMsg) ui.log(limbMsg, 'bad');

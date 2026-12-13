@@ -1,3 +1,4 @@
+import { townName } from '../npc';
 // A gathering in the town when its people have something to mark.
 import { hasAttended, riteToday } from '../culturelife';
 import { FIRST, localName } from '../npc';
@@ -30,7 +31,7 @@ export const ritesMethods = {
 		this.rite = { x: x + 0.5, z: y + 0.5, rite };
 		for (let i = 0; i < 5; i++) {
 			const a = (i / 5) * Math.PI * 2;
-			this.spawnNpc(localName(FIRST[(rng.int(0, 999) + i) % FIRST.length]), 'villager', i ? 'villager' : 'priest', x + 0.5 + Math.cos(a) * 1.1, y + 0.5 + Math.sin(a) * 1.1, false);
+			this.spawnNpc(townName(`${S.settlementId}:rite:${S.day}:${rng.int(0, 999) + i}`, new Set(this.npcs.map((n) => n.name))), 'villager', i ? 'villager' : 'priest', x + 0.5 + Math.cos(a) * 1.1, y + 0.5 + Math.sin(a) * 1.1, false);
 		}
 		ui.log(`People are gathering for ${rite.name}.`, 'info');
 	},

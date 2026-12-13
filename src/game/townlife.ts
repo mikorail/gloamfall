@@ -1,3 +1,4 @@
+import { townName } from '../npc';
 import { crier } from '../gazette';
 import { sick } from '../worldlife';
 import { STILL, gait } from '../feel';
@@ -148,7 +149,7 @@ export const townlifeMethods = {
 			S.player.afflictionDay = S.day;
 			ui.log('The sickness in these streets has found you. The Temple can cure it.', 'bad');
 		}
-		this.crowd.spawn(this.map, set, S.day, S.worldSim.genre);
+		this.crowd.spawn(this.map, set, S.day, S.worldSim.genre, new Set(this.npcs.map((n) => n.name)));
 		this.syncCompanions();
 		const remark = Math.random() < 0.7 ? remarkOnTown() : null;
 		if (remark) ui.log(remark, 'info');
@@ -200,17 +201,15 @@ export const townlifeMethods = {
 			this.spawnNpc(wp.name, 'notable', spr, x + 0.5, y + 0.5, true, undefined, undefined, wp);
 		}
 		const sprites = GENRE_CROWD_SPRITES[S.worldSim.genre] ?? GENRE_CROWD_SPRITES.fantasy;
-		const firsts = ['Aldric', 'Bryn', 'Cedra', 'Doran', 'Elsa', 'Fenwick', 'Gilda', 'Hob', 'Isolde', 'Jory', 'Kess', 'Lorn', 'Mira', 'Osric', 'Rowan', 'Sela', 'Tamsin', 'Ulric'];
-		const lasts = ['Ashby', 'Brook', 'Cole', 'Fenn', 'Hale', 'Marsh', 'Vane', 'Wick', 'Thatcher', 'Greaves'];
+		const taken = new Set(this.npcs.map((n) => n.name).concat(notables.map((n) => n.name)));
 		// Tiered realistic settlement populations: capital cities bustle, villages stay quiet
 		const popCount = set.kind === 'city' ? 62 : set.kind === 'town' ? 32 : set.kind === 'keep' ? 18 : 10;
 		for (let i = 0; i < popCount; i++) {
 			const [x, y] = rng.pick(spots);
 			const home = this.town.homes[i % Math.max(1, this.town.homes.length)];
-			const nm = `${firsts[(i * 5) % firsts.length]} ${lasts[(i * 3) % lasts.length]}`;
 			const role: NpcRole = i % 7 === 0 ? 'patron' : 'villager';
 			const spr = i % 2 === 0 ? sprites[i % sprites.length] : `ph:${S.worldSim.genre}:${hash(set.seed, i)}`;
-			this.spawnNpc(localName(nm), role, spr, x + 0.5, y + 0.5, true, home?.x, home?.y);
+			this.spawnNpc(townName(`${S.settlementId}:folk:${i}`, taken), role, spr, x + 0.5, y + 0.5, true, home?.x, home?.y);
 		}
 		// Milestone #18: Spawn 10 specialist artisan professions with visual uniforms
 		const artisans: [NpcRole, string][] = [
@@ -229,14 +228,13 @@ export const townlifeMethods = {
 		for (let i = 0; i < artisanCount; i++) {
 			const [x, y] = rng.pick(spots);
 			const [role, spr] = artisans[i % artisans.length];
-			const nm = `${firsts[(i * 7) % firsts.length]} ${lasts[(i * 2 + 1) % lasts.length]}`;
-			this.spawnNpc(localName(nm), role, spr, x + 0.5, y + 0.5, true);
+			this.spawnNpc(townName(`${S.settlementId}:trade:${i}`, taken), role, spr, x + 0.5, y + 0.5, true);
 		}
 		const guardCount = set.kind === 'city' ? 14 : set.kind === 'keep' ? 12 : set.kind === 'town' ? 7 : 2;
 		for (let i = 0; i < guardCount; i++) {
 			const [x, y] = rng.pick(spots);
 			if (set.lawless) break;
-			this.spawnNpc(`${set.kind === 'keep' ? 'Garrison' : 'Watchman'} #${i + 1}`, 'guard', 'guard', x + 0.5, y + 0.5, i > 2);
+			this.spawnNpc(`${set.kind === 'keep' ? 'Sentry' : 'Watchman'} ${townName(`${S.settlementId}:watch:${i}`, taken)}`, 'guard', 'guard', x + 0.5, y + 0.5, i > 2);
 		}
 		// seen within the last two hours: they are still about where they were
 		const now = S.day * 1440 + S.clock;
@@ -421,7 +419,7 @@ export const townlifeMethods = {
 				bank: [8, 19],
 				castle: [6, 22],
 				library: [7, 22],
-				house: [7, 21],
+				house: [0, 24],
 				playerHouse: [0, 24],
 			};
 			const [o, c] = hrs[m.type] ?? [0, 24];

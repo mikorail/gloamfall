@@ -1,3 +1,5 @@
+import { parleyScreen } from '../screens/parley';
+import { SPEAKERS, foe } from '../persona';
 // Fights beyond the exchange of blows: roles in a band, foes at each other's throats, traps,
 // bombs and snares, and the turns a boss fight takes.
 import { audio } from '../audio';
@@ -51,7 +53,7 @@ export const skirmishMethods = {
 				const heal = Math.max(2, Math.round(hurt.maxHp * 0.2));
 				hurt.hp = Math.min(hurt.maxHp, hurt.hp + heal);
 				this.spawnFloat(hurt.x, hurt.y + hurt.size + 0.2, hurt.z, `+${heal}`, 'good');
-				ui.log(`The ${m.name.replace(/^The /, '')} mends the ${hurt.name}.`, 'bad');
+				ui.log(`${foe(m, true)} mends the ${hurt.name}.`, 'bad');
 			}
 			if (d < 4) this.shift(m, this.px, this.pz, -m.speed * 0.7 * dt);
 			return d > 1.2;
@@ -68,7 +70,7 @@ export const skirmishMethods = {
 		const i = this.monsters.indexOf(m);
 		if (i >= 0) this.monsters.splice(i, 1);
 		this.dying.push({ sprite: m.sprite, life: FALL_TIME, size: m.size });
-		if (Math.hypot(m.x - this.px, m.z - this.pz) < 9) ui.log(`The ${m.name.replace(/^The /, '')} falls without your help.`, 'info');
+		if (Math.hypot(m.x - this.px, m.z - this.pz) < 9) ui.log(`${foe(m, true)} falls without your help.`, 'info');
 	},
 
 	/** left to themselves, old enemies set on each other; true while at it */
@@ -100,7 +102,7 @@ export const skirmishMethods = {
 		audio.sfx('trap');
 		const dmg = Math.round(12 + S.player.lvl * 3);
 		this.spawnFloat(m.x, m.y + m.size, m.z, `${dmg}`, 'gold');
-		ui.log(`The ${m.name.replace(/^The /, '')} blunders into a trap!`, 'good');
+		ui.log(`${foe(m, true)} blunders into a trap!`, 'good');
 		this.hurtMonster(m, dmg);
 	},
 
@@ -151,7 +153,7 @@ export const skirmishMethods = {
 			else {
 				m.speed *= 1.3;
 				m.dmg = [Math.round(m.dmg[0] * 1.2), Math.round(m.dmg[1] * 1.2)];
-				ui.log(`The ${m.name.replace(/^The /, '')} goes wild with its wounds!`, 'bad');
+				ui.log(`${foe(m, true)} goes wild with its wounds!`, 'bad');
 				audio.sfx('boom');
 			}
 		}
@@ -172,7 +174,7 @@ export const skirmishMethods = {
 			const slam = d < 2 || Math.random() < 0.4;
 			m.aim = Math.atan2(this.pz - m.z, this.px - m.x);
 			m.telegraph = { kind: slam ? 'slam_ring' : 'breath_cone', label: slam ? 'SHOCKWAVE SLAM' : 'BREATH', timer: slam ? 1.3 : 1.45 };
-			ui.log(slam ? `The ${m.name.replace(/^The /, '')} heaves up for a SLAM — get clear!` : `The ${m.name.replace(/^The /, '')} draws a breath — step aside!`, 'gold');
+			ui.log(slam ? `${foe(m, true)} heaves up for a SLAM — get clear!` : `${foe(m, true)} draws a breath — step aside!`, 'gold');
 			return true;
 		}
 		return false;
@@ -205,8 +207,43 @@ export const skirmishMethods = {
 			}
 			this.rebuild();
 		}
-		ui.log(`The ${m.name.replace(/^The /, '')} calls for help, and the floor ${theme === 'fire' ? 'splits with fire' : 'bristles with spikes'}!`, 'bad');
+		ui.log(`${foe(m, true)} calls for help, and the floor ${theme === 'fire' ? 'splits with fire' : 'bristles with spikes'}!`, 'bad');
 		audio.sfx('trap');
+	},
+
+	/** anyone who can think may be spoken to, in the middle of a fight or before it */
+	findParley(this: Game): { label: string; run: () => void } | null {
+		let best: (typeof this.monsters)[number] | null = null;
+		let bd = 3.6;
+		const fx = -Math.sin(this.yaw);
+		const fz = -Math.cos(this.yaw);
+		for (const o of this.monsters) {
+			if (o.yielded || !SPEAKERS.has(o.type) || (o.sleeping ?? 0) > 0) continue;
+			const d = Math.hypot(o.x - this.px, o.z - this.pz);
+			if (d >= bd || (d > 1.2 && ((o.x - this.px) * fx + (o.z - this.pz) * fz) / d < 0.6)) continue;
+			best = o;
+			bd = d;
+		}
+		if (!best) return null;
+		const m = best;
+		return {
+			label: `[E] Parley with ${m.name}`,
+			run: () => {
+				this.keys.clear();
+				this.mouseDown = false;
+				parleyScreen(m, MONSTERS[m.type]?.name ?? 'Foe', {
+					leave: (o) => this.spare(o, false, true),
+					calm: (o) => {
+						o.chasing = false;
+						o.pacified = true;
+					},
+					enrage: (o) => {
+						o.chasing = true;
+						o.pacified = false;
+					},
+				});
+			},
+		};
 	},
 
 	findYielded(this: Game): { label: string; run: () => void } | null {
@@ -214,6 +251,6 @@ export const skirmishMethods = {
 		if (!m) return null;
 		// facing them takes the ransom; looking down lets them go
 		const mercy = this.pitch < -0.25;
-		return { label: mercy ? `[E] Let the ${m.name} go` : `[E] Take the ${m.name}’s ransom (look down to let go)`, run: () => this.spare(m, !mercy) };
+		return { label: mercy ? `[E] Let ${foe(m)} go` : `[E] Take ${foe(m)}’s ransom (look down to let go)`, run: () => this.spare(m, !mercy) };
 	},
 };

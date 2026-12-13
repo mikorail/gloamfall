@@ -1,3 +1,4 @@
+import { fullName } from './persona';
 import { guildName } from './guilds';
 import { giveCharacter } from './character';
 import { shapeLayerTown } from './layers';
@@ -16,6 +17,45 @@ export interface TownData {
 	giants: { x: number; z: number; r: number; tower: boolean; kind?: GiantKind }[];
 	/** row of the railway through a station town */
 	railRow?: number;
+}
+
+/**
+ * Roads and later works cut through houses, leaving walls with no way in. A scrap is cleared away;
+ * anything house-sized gets a door of its own.
+ */
+function openDoors(t: Uint8Array, ceil: Float32Array, w: number, meta: Map<number, Interact>, doors: TownData['doors'], homes: TownData['homes'], townId: string): void {
+	const wall = (v: number) => v === T.BWALL || v === T.BWALL2 || v === T.BWALL3 || (v >= T.BWALL4 && v <= T.BWALL9) || v === T.BDOOR;
+	const open = (v: number) => v === T.GRASS || v === T.PATH || v === T.PLAZA || v === T.ALLEY;
+	const seen = new Uint8Array(t.length);
+	for (let i = 0; i < t.length; i++) {
+		if (seen[i] || !wall(t[i])) continue;
+		const cells = [i];
+		seen[i] = 1;
+		for (let q = 0; q < cells.length; q++) {
+			const c = cells[q];
+			for (const n of [c - 1, c + 1, c - w, c + w]) if (n >= 0 && n < t.length && !seen[n] && wall(t[n])) {
+				seen[n] = 1;
+				cells.push(n);
+			}
+		}
+		if (cells.some((c) => t[c] === T.BDOOR)) continue;
+		const front = cells.find((c) => open(t[c + w])) ?? cells.find((c) => open(t[c - w]));
+		if (cells.length < 4 || front === undefined) {
+			for (const c of cells) {
+				t[c] = T.ALLEY;
+				ceil[c] = 0;
+			}
+			continue;
+		}
+		const x = front % w;
+		const y = Math.floor(front / w);
+		const south = open(t[front + w]);
+		const id = `cut_${x}_${y}`;
+		t[front] = T.BDOOR;
+		meta.set(front, { type: 'house', houseId: id, label: `${fullName(`${townId}:${id}`).split(' ')[1]} House` });
+		doors[id] = { x, y, ox: x + 0.5, oy: y + (south ? 1.5 : -0.5), yaw: south ? Math.PI : 0 };
+		homes.push({ id, x: x + 0.5, y: y + (south ? 1.5 : -0.5) });
+	}
 }
 
 export function genTown(settlement?: Settlement, localDungs?: DungeonDef[], ownsHouse = false, local?: { culture?: CultureDef; onRail: boolean }): TownData {
@@ -74,6 +114,7 @@ export function genTown(settlement?: Settlement, localDungs?: DungeonDef[], owns
 		doorSide: 'S' | 'N',
 		wallTile: number = T.BWALL,
 		height = 1.8,
+		road = true,
 	) => {
 		for (let y = by; y < by + bh; y++)
 			for (let x = bx; x < bx + bw; x++) {
@@ -89,6 +130,7 @@ export function genTown(settlement?: Settlement, localDungs?: DungeonDef[], owns
 		const dkey = door.houseId ?? door.type;
 		doors[dkey] = { x: dx, y: dy, ox: dx + 0.5, oy: dy + (doorSide === 'S' ? 1.5 : -0.5), yaw: doorSide === 'S' ? Math.PI : 0 };
 		if (door.type === 'house' || door.type === 'playerHouse') homes.push({ id: dkey, x: dx + 0.5, y: dy + (doorSide === 'S' ? 1.5 : -0.5) });
+		if (!road) return;
 		// Connect door to nearest road
 		if (doorSide === 'S') path(dx, dy + 1, dx, Math.min(H - 3, dy + 4));
 		else path(dx, Math.max(2, dy - 4), dx, dy - 1);
@@ -242,7 +284,7 @@ export function genTown(settlement?: Settlement, localDungs?: DungeonDef[], owns
 		const wall = rng.pick([T.BWALL, T.BWALL2, T.BWALL3, T.BWALL4, T.BWALL5, T.BWALL6, T.BWALL7, T.BWALL8, T.BWALL9]);
 		const stories = kind === 'city' ? rng.pick([1.7, 2.4, 3.0, 3.5]) : rng.pick([1.6, 2.1, 2.6]);
 		const side: 'N' | 'S' = by < cy ? 'S' : 'N';
-		building(bx, by, bw, bh, { type: 'house', houseId: `house_${houseIdx}`, label: `Townhouse #${houseIdx}` }, side, wall, stories);
+		building(bx, by, bw, bh, { type: 'house', houseId: `house_${houseIdx}`, label: `${fullName(`${settlement?.id ?? 'gloamford'}:house:${houseIdx}`).split(' ')[1]} House` }, side, wall, stories);
 		houseIdx++;
 	}
 
@@ -258,7 +300,9 @@ export function genTown(settlement?: Settlement, localDungs?: DungeonDef[], owns
 		let ringClear = true;
 		for (let y = by - 1; y <= by + bh && ringClear; y++) for (let x = bx - 1; x <= bx + bw; x++) if ((x < bx || y < by || x >= bx + bw || y >= by + bh) && !walkable.has(t[at(x, y)])) ringClear = false;
 		if (!ringClear) continue;
-		building(bx, by, bw, bh, null, 'S', layout.pick([T.BWALL, T.BWALL2, T.BWALL3, T.BWALL4, T.BWALL5, T.BWALL6, T.BWALL8]), layout.pick([1.4, 1.9, 2.6, 3.3, 4.2]));
+		// every house has a door and somebody's name over it
+		const family = fullName(`${settlement?.id ?? 'gloamford'}:infill:${n}`).split(' ')[1];
+		building(bx, by, bw, bh, { type: 'house', houseId: `home_${n}`, label: `${family} House` }, 'S', layout.pick([T.BWALL, T.BWALL2, T.BWALL3, T.BWALL4, T.BWALL5, T.BWALL6, T.BWALL8]), layout.pick([1.4, 1.9, 2.6, 3.3, 4.2]), false);
 		n++;
 	}
 	if (style !== 'open' && kind !== 'village') {
@@ -410,6 +454,8 @@ export function genTown(settlement?: Settlement, localDungs?: DungeonDef[], owns
 		({ railRow, colors } = ch);
 		buildStyle = ch.style;
 	}
+
+	openDoors(t, ceil, W, meta, doors, homes, settlement?.id ?? 'gloamford');
 
 	const map: GameMap = { w: W, h: H, t, ceil, elev, paving, style: buildStyle, colors, arch: local?.culture?.architecture, kind: 'town', theme: 'town', explored: new Uint8Array(W * H) };
 	return { map, meta, spawn: { x: cx, y: cy }, gates, doors, homes, giants, railRow };

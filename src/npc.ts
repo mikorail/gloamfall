@@ -1,3 +1,4 @@
+import { fullName } from './persona';
 import type * as THREE from 'three';
 import { hash } from './rng';
 import { guildRankName } from './society';
@@ -63,6 +64,13 @@ export function localName(fallback: string): string {
 	const set = S.world.settlements.find((s) => s.id === S.settlementId);
 	const given = S.world.cultures.find((c) => c.id === set?.cultureId)?.given;
 	return given?.length ? given[hash(S.settlementId, fallback) % given.length] : fallback;
+}
+
+/** a full name of the town's own people, carried by no one else in `taken` */
+export function townName(key: string, taken: Set<string> = new Set()): string {
+	const set = S.world.settlements.find((s) => s.id === S.settlementId);
+	const given = S.world.importedFrom ? S.world.cultures.find((c) => c.id === set?.cultureId)?.given : undefined;
+	return fullName(`${S.world.seed}:${key}`, taken, given ?? []);
 }
 
 export const LAST = ['Ashby', 'Brook', 'Cole', 'Dunmore', 'Fenn', 'Greaves', 'Hale', 'Marsh', 'Thatcher', 'Vane', 'Wick'];

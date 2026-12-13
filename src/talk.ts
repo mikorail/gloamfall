@@ -1,9 +1,10 @@
 import { localGuild } from './guilds';
 import { isNight } from './blackmarket';
 import { estate } from './estate';
+import { QUESTIONS, TEMPERS, answer, persona, tongueFee, willAnswer, type Question } from './persona';
 import { hash } from './rng';
 import { COURT_COST, canCourt, lifeLine } from './folklife';
-import { renownAt, recordDeed } from './worldlife';
+import { hungry, renownAt, recordDeed, sick, siegeOf } from './worldlife';
 import { gossipLine } from './gazette';
 import { headBox } from './feel';
 import { comrades } from './banter';
@@ -102,6 +103,20 @@ export function openTalkHub(npc: Npc, cb: TalkCallbacks) {
 	let voiceNote = '';
 	let sub: 'none' | 'way' | 'checks' | 'augment' | 'game' | 'world' = 'none';
 
+	const who = persona(npc.id);
+	const temper = TEMPERS[who.temper];
+	const ease = () => Math.floor(Math.max(0, curSet ? renownAt(curSet).score : 0) / 3) + Math.floor(((S.player.skills.etiquette ?? 0) + (S.player.skills.streetwise ?? 0)) / 40);
+	/** what someone on watch can tell of the real state of things */
+	const watchNews = () => {
+		if (!curSet) return undefined;
+		if (siegeOf(curSet.id)) return 'We are under siege. Stay off the walls unless you mean to hold them.';
+		if (S.society.bounty > 0) return 'There is a price on someone’s head. You would not know anything about that?';
+		if (sick(curSet.id)) return 'Keep your distance. The sickness is in the lower streets.';
+		if (hungry(curSet.id)) return 'Bread thieves, mostly. Cannot say I blame them.';
+		return undefined;
+	};
+	let asking = false;
+	let paid = false;
 	let history = 0;
 	const render = (b: HTMLElement) => {
 		const p = S.player;
@@ -131,6 +146,29 @@ export function openTalkHub(npc: Npc, cb: TalkCallbacks) {
 				ui.log(`${npc.name} says yes. You are wed, and a household is kept for you.`, 'gold');
 				cb.refresh();
 			}));
+		}
+
+		menu.append(btn(asking ? 'Stop questioning' : 'Question them', () => {
+			asking = !asking;
+			if (asking) line = temper.open;
+			ui.rerender(render);
+		}));
+		if (asking) {
+			const qs = (['self', 'seen', 'want', 'fear', 'watch'] as Question[]).filter((q) => q !== 'watch' || npc.role === 'guard');
+			for (const q of qs) menu.append(btn(QUESTIONS[q], () => {
+				if (willAnswer(who, q, ease(), paid)) line = answer(who, q, npc.name, ROLE_LABEL[npc.role], watchNews());
+				else line = temper.balk;
+				ui.rerender(render);
+			}));
+			const fee = tongueFee(who);
+			if (!paid && temper.guarded > 0) menu.append(btn(`Slip them ${fee}g`, () => {
+				if (p.gold < fee) return;
+				p.gold -= fee;
+				paid = true;
+				line = 'Well. Ask what you like.';
+				cb.refresh();
+				ui.rerender(render);
+			}, p.gold < fee));
 		}
 
 		// Wanderer Oath / Hospitality Ritual

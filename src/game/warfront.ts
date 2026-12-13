@@ -1,3 +1,4 @@
+import { townName } from '../npc';
 // What war does to the town you are standing in.
 import { quarrel } from '../banter';
 import { audio } from '../audio';
@@ -29,7 +30,7 @@ export const warfrontMethods = {
 		const crowd = (count: number, role: 'guard' | 'traveller', sprite: string, salt: number) => {
 			for (let i = 0; i < count; i++) {
 				const [x, z] = rng.pick(spots);
-				this.spawnNpc(localName(FIRST[(salt + i) % FIRST.length]), role, sprite, x, z, true);
+				this.spawnNpc(townName(`${S.settlementId}:war:${salt + i}`, new Set(this.npcs.map((n) => n.name))), role, sprite, x, z, true);
 			}
 		};
 		if (siege) {

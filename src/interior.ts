@@ -1,3 +1,5 @@
+import { townName } from './npc';
+import { S } from './state';
 import { RNG, hash } from './rng';
 import { T, type GameMap, type Settlement } from './types';
 import { FIRST, LAST, localName, type NpcRole } from './npc';
@@ -58,7 +60,8 @@ export function genInterior(
 	const set = (x: number, y: number, tile: number = T.TABLE) => {
 		if (x > 0 && y > 0 && x < W - 1 && y < H - 1) t[at(x, y)] = tile;
 	};
-	const name = () => localName(`${rng.pick(FIRST)} ${rng.pick(LAST)}`);
+	const taken = new Set<string>();
+	const name = () => townName(`${S.settlementId}:${type}:${seedKey}:${rng.int(0, 999999)}`, taken);
 	const npcs: InteriorData['npcs'] = [];
 	const tier = kind === 'city' ? 3 : kind === 'town' ? 2 : kind === 'keep' ? 2 : 1;
 
@@ -146,7 +149,7 @@ export function genInterior(
 		npcs.push({ name: name(), role: 'bank', sprite: 'banker', x: ex + 0.5, z: 2.5, wander: false });
 		set(2, 6);
 		set(W - 3, 6);
-		npcs.push({ name: 'Bank Guard', role: 'guard', sprite: 'guard', x: 2.5, z: 4.5, wander: false });
+		npcs.push({ name: `Bank Guard ${name()}`, role: 'guard', sprite: 'guard', x: 2.5, z: 4.5, wander: false });
 		if (tier >= 2) placeCrowd(tier, 'villager', ['merchant', 'banker', 'villager'], 5, H - 2);
 	} else if (type === 'castle') {
 		for (const y of [4, 7, 10]) {
@@ -161,11 +164,11 @@ export function genInterior(
 		set(ex, 2, T.THRONE);
 		set(ex - 3, 2, T.BANNER);
 		set(ex + 3, 2, T.BANNER);
-		npcs.push({ name: `Lord ${rng.pick(LAST)}`, role: 'ruler', sprite: 'noble_m', x: ex + 0.5, z: 3.5, wander: false });
-		npcs.push({ name: 'Royal Knight', role: 'guard', sprite: 'knight', x: ex - 2.5, z: 4.5, wander: false });
-		npcs.push({ name: 'Royal Knight', role: 'guard', sprite: 'knight', x: ex + 3.5, z: 4.5, wander: false });
-		npcs.push({ name: 'Royal Guard', role: 'guard', sprite: 'guard', x: ex - 2.5, z: 9.5, wander: false });
-		npcs.push({ name: 'Royal Guard', role: 'guard', sprite: 'guard', x: ex + 3.5, z: 9.5, wander: false });
+		npcs.push({ name: `Lord ${name()}`, role: 'ruler', sprite: 'noble_m', x: ex + 0.5, z: 3.5, wander: false });
+		npcs.push({ name: `Sir ${name()}`, role: 'guard', sprite: 'knight', x: ex - 2.5, z: 4.5, wander: false });
+		npcs.push({ name: `Sir ${name()}`, role: 'guard', sprite: 'knight', x: ex + 3.5, z: 4.5, wander: false });
+		npcs.push({ name: `Guard ${name()}`, role: 'guard', sprite: 'guard', x: ex - 2.5, z: 9.5, wander: false });
+		npcs.push({ name: `Guard ${name()}`, role: 'guard', sprite: 'guard', x: ex + 3.5, z: 9.5, wander: false });
 		// Court nobles, steward, court mage, jester
 		placeCrowd(tier === 3 ? 7 : 4, 'patron', ['noble_f', 'noble_m', 'elven_mage', 'jester', 'banker', 'mage_npc'], 5, H - 3);
 	} else if (type === 'library') {

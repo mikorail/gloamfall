@@ -1,3 +1,4 @@
+import { foe } from '../persona';
 import { stepTaken } from '../tutorial';
 import { RIDING_SIZE } from '../pets';
 import { nextUid } from '../items';
@@ -112,7 +113,7 @@ export const socialMethods = {
 		if (!m) return null;
 		const met = (this.beastTrust[m.key] ??= { trust: 0, fed: false, calm: false });
 		return {
-			label: `[E] Approach the ${m.name}`,
+			label: `[E] Approach ${foe(m)}`,
 			run: () =>
 				this.meetBeast(Object.assign(met, { id: m.key, name: m.name, look: `A heavy-set animal, ${m.hp < m.maxHp ? 'nursing a wound' : 'sound and well fed'}.`, temper: 'wary' as const, diet: 'forager' }), {
 					soothe: () => { met.calm = true; },
