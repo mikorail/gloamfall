@@ -1,3 +1,4 @@
+import type { MegaKind } from './mega';
 import { folkKey, townCulture } from './folk';
 import { currentAt } from './water';
 import { STEPS } from './tutorial';
@@ -100,6 +101,9 @@ export class Game {
 	buffs: ActiveBuff[] = [];
 	inside: InteriorType | null = null;
 	insideKey = '';
+	/** the great work being walked, and where to come back to on leaving a house in it */
+	mega: { kind: MegaKind; district: number; label: string } | null = null;
+	megaBack: { kind: MegaKind; district: number; x: number; z: number } | null = null;
 	wildReturn: { kind: 'settlement' | 'dungeon'; id: string } | null = null;
 	dying: { sprite: THREE.Sprite; life: number; size: number; at?: { y: number; side: number } }[] = [];
 	stepAcc = 0;
@@ -359,6 +363,7 @@ export class Game {
 		}
 		if (this.map?.kind === 'wild') return 'Wilderness Ambush';
 		if (this.inside) return genInterior(this.inside, this.insideKey).label;
+		if (this.map.kind === 'mega' && this.mega) return this.mega.label;
 		if (S.loc.kind === 'town') return `${this.curSettlement().name} (${this.curSettlement().kind} · ${this.curSettlement().region})`;
 		const d = S.world.dungeons.find((x) => x.id === (S.loc as { id: string }).id);
 		return `${d?.name ?? 'Dungeon'} — depth ${(S.loc as { floor: number }).floor + 1}`;
@@ -787,7 +792,7 @@ export class Game {
 		const survWarn = tickSurvival(S.empire.survival, dt, this.wild?.climate ?? this.curSettlement().climate);
 		if (survWarn && Math.random() < 0.02) ui.log(survWarn, 'bad');
 		const ts = timeScaleForStealth(S.stealth);
-		const outdoors = this.map.kind === 'town' || this.map.kind === 'wild' || this.map.kind === 'wilderness';
+		const outdoors = this.map.kind === 'town' || this.map.kind === 'wild' || this.map.kind === 'wilderness' || this.map.kind === 'mega';
 		if (outdoors) {
 			const hr = S.clock / 60;
 			this.view.daylight = hr <= 5 || hr >= 20 ? 0 : hr < 7 ? (hr - 5) / 2 : hr <= 18 ? 1 : (20 - hr) / 2;
@@ -801,7 +806,7 @@ export class Game {
 				city: this.map.kind === 'town' && curSet.kind === 'city',
 			});
 			// caves and the sea floor have steady light and no weather
-			const layer = this.map.kind === 'town' ? curSet.layer : this.map.kind === 'wilderness' ? this.wildLayer : undefined;
+			const layer = this.map.kind === 'town' ? curSet.layer : this.map.kind === 'wilderness' ? this.wildLayer : this.map.kind === 'mega' ? this.view.layer : undefined;
 			if (layer === 'deep' || layer === 'sea') {
 				this.view.daylight = layer === 'deep' ? 0.3 : 0.55;
 				this.curWeather = { ...WEATHER.clear, label: layer === 'deep' ? 'Underground' : 'Undersea' };

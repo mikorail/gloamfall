@@ -265,6 +265,17 @@ export const interactionMethods = {
 			if (k === T.SECRET_WALL) return { label: hasTrait(S.player, 'keenEye') ? '[E] Hidden door!' : '[E] Inspect suspicious wall', run: () => this.openSecret(idx) };
 			if (k === T.TRAP) return { label: '[E] Disarm trap', run: () => this.disarmTrap(idx) };
 			if (k === T.BED && this.inside === 'playerHouse') return { label: '[E] Rest / House Chest', run: () => houseScreen() };
+			if (k === T.EXIT && this.megaBack) {
+				const back = this.megaBack;
+				return {
+					label: '[E] Step outside',
+					run: () => {
+						this.loadMega(back.kind, back.district);
+						this.px = back.x;
+						this.pz = back.z;
+					},
+				};
+			}
 			if (k === T.EXIT) {
 				if (this.map.kind === 'wild') {
 					return {
@@ -412,6 +423,7 @@ export const interactionMethods = {
 		audio.sfx('chest');
 		const p = S.player;
 		if (S.loc.kind === 'dungeon') dstate(S.loc.id).opened.push(c.key);
+		else if (c.key.startsWith('mgc:')) (S.looted ??= []).push(c.key);
 		if (c.relicQuest) {
 			const q = S.quests.find((x) => x.id === c.relicQuest);
 			if (q) {

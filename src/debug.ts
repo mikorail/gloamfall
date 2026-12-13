@@ -1,3 +1,4 @@
+import { MEGA, type MegaKind } from './mega';
 // F2: a debug console for jumping about and spawning things, and a smoke test that visits everything.
 import { MONSTERS } from './monsters';
 import { maxHp, maxMp } from './player';
@@ -167,6 +168,8 @@ export async function smokeTest(game: Game, note: (line: string) => void = () =>
 		}
 		await run('home', () => goTown(game, home));
 		for (const type of INSIDES) await run(`inside ${type}`, () => game.loadInterior(type));
+		for (const kind of Object.keys(MEGA) as MegaKind[]) await run(`great work ${kind}`, () => game.loadMega(kind));
+		await run('great works signpost', () => game.chooseMega());
 		const themes = new Map(S.world.dungeons.map((d) => [d.theme, d]));
 		for (const [theme, d] of themes) await run(`dungeon ${theme}`, () => game.loadDungeon(d.id, 0, 'top'));
 		for (const sp of SPECIAL) {

@@ -43,7 +43,7 @@ export const TEMPERS: Record<Temper, TemperDef> = {
 	weary: { open: 'Go on, then.', balk: 'I am too tired for that.', guarded: 1 },
 };
 
-const TRAITS = ['hums off-key', 'counts things under their breath', 'never sits with their back to a door', 'keeps a lucky button', 'talks to stray cats', 'laughs a beat late', 'chews liquorice root', 'corrects other people’s grammar', 'collects odd stones', 'swears by their grandmother', 'cannot abide the smell of fish', 'whittles when idle', 'remembers every debt', 'sings at dawn', 'hates crowds', 'sleeps with a knife'];
+const TRAITS = ['hum off-key', 'count things under my breath', 'never sit with my back to a door', 'keep a lucky button', 'talk to stray cats', 'laugh a beat late', 'chew liquorice root', 'correct other people’s grammar', 'collect odd stones', 'swear by my grandmother', 'cannot abide the smell of fish', 'whittle when idle', 'remember every debt', 'sing at dawn', 'hate crowds', 'sleep with a knife'];
 const WANTS = ['to see the sea once', 'to clear an old debt', 'a house with a south window', 'to find a lost brother', 'to be taken seriously', 'one quiet year', 'to open a stall of their own', 'to learn their letters', 'to get even with a neighbour', 'to marry well', 'to leave and never come back', 'for their child to have it easier'];
 const FEARS = ['the dark under the old well', 'the tax collector', 'dying unremembered', 'fire in the night', 'deep water', 'what the watch might find in the cellar', 'another hungry winter', 'being found out', 'dogs', 'the sickness', 'soldiers', 'their own temper'];
 const RUMOURS = ['a light moves in the empty house past the wall', 'the miller weighs short', 'someone has been digging by the graveyard', 'a stranger paid in very old coin', 'the well water tasted of iron this week', 'two of the watch are not on speaking terms', 'a caravan is days overdue', 'the dogs will not go down one certain lane', 'somebody sold the same pig twice', 'the temple bell rang with no hand on it', 'a letter came under a black seal', 'the old bridge stones are shifting'];
@@ -88,7 +88,7 @@ export const willAnswer = (p: Persona, q: Question, ease: number, paid: boolean)
 export function answer(p: Persona, q: Question, name: string, trade: string, news?: string): string {
 	switch (q) {
 		case 'self':
-			return `${name}. ${trade}, ${p.age} years old. People will tell you I ${p.trait.replace(/^(\w+)s\b/, '$1')}.`;
+			return `${name}. ${trade}, ${p.age} years old. People will tell you I ${p.trait}.`;
 		case 'seen':
 			return `Well… ${p.rumour}.`;
 		case 'want':

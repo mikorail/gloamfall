@@ -1,3 +1,4 @@
+import type { MegaKind } from '../mega';
 import { townName } from '../npc';
 import { crier } from '../gazette';
 import { sick } from '../worldlife';
@@ -39,6 +40,8 @@ const TECH_DRESS = /^(cyborg_npc|netrunner|corp_exec|street_samurai|cyber_guard|
 
 export const townlifeMethods = {
 	loadTown(this: Game, fromGate?: string, fromDoor?: string): void {
+		this.mega = null;
+		this.megaBack = null;
 		this.clearEntities();
 		this.floor = null;
 		this.wild = null;
@@ -54,6 +57,7 @@ export const townlifeMethods = {
 		});
 		this.map = this.town.map;
 		this.meta = this.town.meta;
+		this.placeSignpost();
 		const folkHere = S.world.cultures.find((c) => c.id === set.cultureId);
 		hangSigns(this.meta, folkHere);
 		this.map.explored.fill(1);
@@ -159,6 +163,21 @@ export const townlifeMethods = {
 		}
 		this.refreshHud();
 		save();
+	},
+
+	/** a way out to the great works, on the nearest open paving to the square */
+	placeSignpost(this: Game): void {
+		const { w, h, t } = this.map;
+		const open = (i: number) => t[i] === T.PATH || t[i] === T.PLAZA;
+		for (let r = 3; r < 14; r++)
+			for (let dy = -r; dy <= r; dy++)
+				for (let dx = -r; dx <= r; dx++) {
+					const i = ((h >> 1) + dy) * w + (w >> 1) + dx;
+					if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !open(i) || ![i - 1, i + 1, i - w, i + w].every(open)) continue;
+					t[i] = T.GATE;
+					this.meta.set(i, { type: 'mega', id: 'choose', label: 'Signpost to the great works' });
+					return;
+				}
 	},
 
 	spawnNpc(this: Game, name: string, role: NpcRole, spr: string, x: number, z: number, wander: boolean, homeX?: number, homeZ?: number, person?: WorldPerson): void {
@@ -383,6 +402,14 @@ export const townlifeMethods = {
 
 	enterBuilding(this: Game, m: Interact): void {
 		this.keys.clear();
+		if (m.type === 'mega') {
+			if (m.id === 'choose') return this.chooseMega();
+			if (m.id === 'home') return this.loadTown();
+			const [kind, district] = m.id!.split(':');
+			this.loadMega(kind as MegaKind, Number(district));
+			return;
+		}
+		const inMega = this.map.kind === 'mega' && this.mega ? { kind: this.mega.kind, district: this.mega.district, x: this.px, z: this.pz } : null;
 		if (m.type === 'world') {
 			overworldMap();
 			return;
@@ -426,6 +453,7 @@ export const townlifeMethods = {
 			const hr = S.clock / 60;
 			if (hr < o || hr >= c) return ui.log(`${m.label} is closed. Open ${o}:00 to ${c}:00.`, 'bad');
 			this.loadInterior(m.type as InteriorType, m.houseId ?? m.type);
+			this.megaBack = inMega;
 			return;
 		}
 		advanceClock(120);

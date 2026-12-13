@@ -589,13 +589,13 @@ export interface GameMap {
 	origin?: { x: number; z: number };
 	/** texture names for a town's streets, squares and alleys */
 	paving?: { street: string; plaza: string; alley: string };
-	kind: 'town' | 'dungeon' | 'interior' | 'wild' | 'wilderness' | 'sewer' | 'sky' | 'arena' | 'underwater' | 'ship';
+	kind: 'town' | 'dungeon' | 'interior' | 'wild' | 'wilderness' | 'sewer' | 'sky' | 'arena' | 'underwater' | 'ship' | 'mega';
 	theme: Theme | 'town' | 'interior' | 'wild' | 'sky' | 'underwater';
 	explored: Uint8Array;
 }
 
 export interface Interact {
-	type: 'inn' | 'smith' | 'alch' | 'guild' | 'mages' | 'thieves' | 'temple' | 'bank' | 'castle' | 'library' | 'house' | 'playerHouse' | 'gate' | 'world' | 'wildGate' | 'arena' | 'sewer' | 'skyPortal' | 'harbor' | 'transit' | 'grace';
+	type: 'inn' | 'smith' | 'alch' | 'guild' | 'mages' | 'thieves' | 'temple' | 'bank' | 'castle' | 'library' | 'house' | 'playerHouse' | 'gate' | 'world' | 'wildGate' | 'arena' | 'sewer' | 'skyPortal' | 'harbor' | 'transit' | 'grace' | 'mega';
 	label: string;
 	id?: string;
 	houseId?: string;

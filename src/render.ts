@@ -187,7 +187,7 @@ export class View {
 		this.genre = genre;
 		const gp = GENRE_PROFILES[genre] ?? GENRE_PROFILES.fantasy;
 		const useGenreTown = genre !== 'fantasy' && genre !== 'mythic' && (map.kind === 'town' || map.kind === 'wilderness');
-		const open = map.kind === 'town' || map.kind === 'wilderness';
+		const open = map.kind === 'town' || map.kind === 'wilderness' || map.kind === 'mega';
 		const vista = open ? this.vista : undefined;
 		const pal = vista && !vista.layer ? PALETTES[vista.look] : undefined;
 		// rebuilt only when the surroundings change, not when a door opens
@@ -229,7 +229,7 @@ export class View {
 		}
 		this.waterMeshes = [];
 		this.atlas.trim();
-		const outdoor = map.kind === 'town' || map.kind === 'wild' || map.kind === 'wilderness' || map.kind === 'sky' || map.kind === 'arena' || map.kind === 'ship';
+		const outdoor = map.kind === 'town' || map.kind === 'wild' || map.kind === 'wilderness' || map.kind === 'sky' || map.kind === 'arena' || map.kind === 'ship' || map.kind === 'mega';
 		const th = outdoor ? null : map.roomTex ?? THEME_TEX[map.theme as keyof typeof THEME_TEX];
 		const { w, h, t, elev, ceil } = map;
 		const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? T.WALL : t[y * w + x]);

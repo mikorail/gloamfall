@@ -747,6 +747,7 @@ export const combatMethods = {
 		this.view.removeSprite(m.sprite);
 		recordTakedown(S.stealth, false, m.name, m.x, m.z);
 		if (S.loc.kind === 'dungeon') dstate(S.loc.id).killed.push(m.key);
+		else this.markGone(m.key);
 		const xp = Math.round(m.xp * (ransom ? 0.6 : 1));
 		gainXp(S.player, xp).forEach((s) => ui.log(s, 'gold'));
 		if (ransom) {

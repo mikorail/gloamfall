@@ -515,15 +515,14 @@ Some items may extend systems listed as done earlier; check what exists before b
 ---
 
 ### 84. Megastructures & Open Doors (Wave 17)
-- [ ] Every building enterable, with an interior fitting its use (some have no door today)
-- [ ] Every person talkable: townsfolk, crowds, guards, road travellers, wild folk (audit who is not)
-- [ ] Hostile people talkable too: bandits, cultists and guards on the attack can be parleyed with (threaten, bribe, surrender, persuade)
-- [ ] Mega castle: outer wall, bailey, keep, dungeon, and a siege fight
-- [ ] Mega cave: one huge cavern with a town, lake and fungus woods
-- [ ] Mega bridge: a long town-on-a-bridge with shops, tolls and ambushes
-- [ ] Mega forest: world-trees, dim canopy, root mazes, tree villages
-- [ ] Megacity: linked district maps with their own law, gang and look (biggest burgs only)
-- [ ] Others: great border wall, skeleton town, chained sky islands, buried machine, pyramid necropolis
+- [x] Every building enterable (every house has a door and a family name; scraps cut by roads are cleared)
+- [x] Every person named: townsfolk, crowds, guards, road travellers, wild folk, thinking foes; each with a temper
+- [x] Question anyone (who, seen, want, fear, watch news); guarded ones need charm or coin
+- [x] Parley with thinking foes: threaten, persuade, bribe, surrender (beasts are not spoken to)
+- [x] Great Castle, Great Cavern, Long Bridge, Elder Forest (`mega.ts`, signpost in every town)
+- [x] Great City: four linked wards
+- [x] Border Wall, God’s Skeleton, Chained Isles, Buried Engine, Pyramid Necropolis
+- [ ] Depth for the great works: own quests, law per ward, siege battle, heights and ramps
 - [ ] Limit: a tile holds one height, so bridges are raised roads with nothing passing beneath
 
 ## Cross-Project Comparison: Realmforge vs. Wanderer vs. Gloamfall

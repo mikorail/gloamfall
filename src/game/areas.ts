@@ -1,3 +1,8 @@
+import { makeVista } from '../vista';
+import { MEGA, genMega, megaNear, type MegaKind } from '../mega';
+import { lookAt } from '../looks';
+import { genomeOf } from '../genesis';
+import { WILD_SCALE } from '../wilderness';
 import { squatters } from '../lairs';
 import { stepTaken } from '../tutorial';
 import { pastOf } from '../ruins';
@@ -10,7 +15,7 @@ import { dressInterior } from '../rooms';
 import { hash } from '../rng';
 import { S, advanceClock,dstate,save } from '../state';
 import { T, type DungeonDef } from '../types';
-import { ui } from '../ui';
+import { ui, h } from '../ui';
 import { genArena, genSewer,genShipBoard,genSkyworld,genUnderwater } from '../underworld';
 import type { Game } from '../game';
 
@@ -151,6 +156,67 @@ export const areasMethods = {
 			ui.log('Find clear ground to pitch a campfire.', 'bad');
 		}
 		this.resume();
+	},
+
+	loadMega(this: Game, kind: MegaKind, district = 0): void {
+		this.clearEntities();
+		const set = this.curSettlement();
+		const d = genMega(kind, S.settlementId, district);
+		this.floor = null;
+		this.wild = null;
+		this.inside = null;
+		this.megaBack = null;
+		this.mega = { kind, district, label: d.label };
+		this.map = d.map;
+		this.meta = d.meta;
+		audio.ambience(kind === 'cave');
+		audio.music(kind === 'cave' ? 'dungeon' : 'town');
+		this.view.layer = kind === 'cave' ? 'deep' : kind === 'sky' ? 'sky' : undefined;
+		const look = lookAt(S.world, set.x, set.y, set.climate);
+		this.view.genome = genomeOf(S.world.seed, look, set.layer);
+		this.view.vista = makeVista(S.world, {
+			x: set.x, y: set.y, originX: set.x * WILD_SCALE - d.map.w / 2, originZ: set.y * WILD_SCALE - d.map.h / 2,
+			w: d.map.w, h: d.map.h, look, climate: set.climate, layer: this.view.layer, seed: set.seed, giants: d.giants,
+		});
+		this.view.build(d.map, set.climate, S.worldSim.genre, S.stealth.extinguished);
+		this.px = d.spawn.x;
+		this.pz = d.spawn.z;
+		this.py = 0;
+		this.vy = 0;
+		this.yaw = d.spawn.yaw;
+		for (const n of d.npcs) this.spawnNpc(n.name, n.role, n.sprite, n.x, n.z, n.wander);
+		const theme = kind === 'cave' ? 'cave' : kind === 'machine' ? 'fire' : 'ruin';
+		d.foes.forEach((f, i) => {
+			const key = `mg:${S.settlementId}:${kind}:${district}:${i}`;
+			if (!this.isGone(key)) this.spawnMonster({ i, kind: 'monster', x: f.x, y: f.z, type: f.type, boss: f.boss, bossName: f.bossName, level: Math.max(1, S.player.lvl + (f.boss ? 2 : 0)) }, key, theme);
+		});
+		d.chests.forEach((c, i) => {
+			const key = `mgc:${S.settlementId}:${kind}:${district}:${i}`;
+			this.spawnChest(c.x, 0, c.z, key, S.player.lvl + c.bonus, !!S.looted?.includes(key), hash(key), undefined, true);
+		});
+		this.syncCompanions();
+		ui.log(`${d.label}. ${MEGA[kind].blurb}`, 'gold');
+		this.refreshHud();
+	},
+
+	/** the signpost in town: which great work to set out for */
+	chooseMega(this: Game): void {
+		const set = this.curSettlement();
+		ui.panel(
+			(b) => {
+				b.append(
+					h('h2', null, `Great works near ${set.name}`),
+					...megaNear(set.id, set.kind).map((kind, i) =>
+						h('div', { class: 'row' },
+							h('div', { class: 'n' }, h('div', null, MEGA[kind].name), h('div', { class: 'd' }, `${MEGA[kind].blurb} (${1 + i} hour${i ? 's' : ''} on foot)`)),
+							h('button', { onclick: () => { ui.close(); advanceClock(60 * (1 + i)); this.loadMega(kind); } }, 'Set out'),
+						),
+					),
+					h('div', { class: 'foot' }, h('button', { onclick: () => ui.close() }, 'Stay')),
+				);
+			},
+			{ onClose: () => this.resume() },
+		);
 	},
 
 	loadInterior(this: Game, type: InteriorType, key = ''): void {
