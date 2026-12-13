@@ -1,3 +1,4 @@
+import { SKY_COUNT, skyAt } from './skies';
 import { MEGA, type MegaKind } from './mega';
 // F2: a debug console for jumping about and spawning things, and a smoke test that visits everything.
 import { MONSTERS } from './monsters';
@@ -95,6 +96,12 @@ export function debugRun(game: Game, line: string): string[] {
 		for (let i = 0; i < count; i++)
 			game.spawnMonster({ i, kind: 'monster', type: a, level: p.lvl, x: Math.floor(fx + (i % 5) - 2), y: Math.floor(fz - Math.floor(i / 5)) }, `debug:${Date.now()}:${i}`, theme);
 		return [`${count} ${a}`];
+	}
+	if (cmd === 'sky') {
+		// `sky` steps to the next, `sky 40` jumps, `sky off` returns to the day's own
+		game.view.skyPick = a === 'off' ? null : a && Number.isFinite(num) ? num : (game.view.skyPick ?? -1) + 1;
+		const s = game.view.skyPick === null ? game.view.skyStyle : skyAt(game.view.skyPick);
+		return [`sky ${game.view.skyPick ?? 'of the day'} of ${SKY_COUNT}: ${s?.name ?? 'none here'}`];
 	}
 	if (cmd === 'gold' && Number.isFinite(num)) {
 		p.gold = Math.max(0, p.gold + num);

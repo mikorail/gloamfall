@@ -780,6 +780,8 @@ export class Game {
 		}
 		this.view.leanOffset += (S.stealth.lean * 0.42 - this.view.leanOffset) * Math.min(1, dt * 10);
 		this.view.worldPhase = S.souls.worldPhase;
+		const here = this.curSettlement();
+		this.view.skyWhere = { seed: S.world.seed, region: this.wild ? `${Math.floor((this.map.origin?.x ?? 0) / 320)},${Math.floor((this.map.origin?.z ?? 0) / 320)}` : `${here.id}:${this.mega?.kind ?? ''}` };
 		const cycNews = tickCycleSim(S.cycleSim, S.world, S.day);
 		if (cycNews) ui.log(`Chronicle: ${cycNews}`, 'info');
 		const lwNews = tickLivingWorld(S.livingWorld, S.world, S.day);

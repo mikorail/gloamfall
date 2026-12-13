@@ -15,7 +15,8 @@ import { treeAt, type Genome, type PartShape, type Species } from './genesis';
 import { PALETTES } from './looks';
 import { hash } from './rng';
 import { buildScenery, sceneryMaterial, type Vista } from './scenery';
-import { makeSky, paintSky, skyPath } from './sky';
+import { dressSky, makeSky, paintSky, skyPath } from './sky';
+import { skyAt, skyFor, type Sky } from './skies';
 import { WeatherFx } from './weatherfx';
 import { GodRays } from './godrays';
 import type { WeatherLook } from './weather';
@@ -62,6 +63,12 @@ export class View {
 	day = 1;
 	cloudCover = 0.35;
 	private sky = makeSky();
+	/** the sky hanging over this place today */
+	skyStyle: Sky | null = null;
+	/** a sky chosen by number from the debug console */
+	skyPick: number | null = null;
+	/** the world, and the patch of country the player is in */
+	skyWhere = { seed: 1, region: '' };
 	/** what the weather is doing now, or null indoors and below ground */
 	weather: WeatherLook | null = null;
 	readonly wfx = new WeatherFx();
@@ -1076,6 +1083,14 @@ export class View {
 		(u.uHorizon.value as THREE.Color).copy(horizon);
 		// deeper blue overhead by day, near black at night
 		(u.uZenith.value as THREE.Color).copy(horizon).multiply(this.tmpColor.setRGB(0.28 + 0.1 * (1 - daylight), 0.42, 0.78));
+		const style = this.skyStyle;
+		const dusk = Math.max(0, 1 - Math.min(Math.abs(this.hour - 6.2), Math.abs(this.hour - 18.8)) / 1.6);
+		if (style) {
+			const pal = style.palette;
+			(u.uZenith.value as THREE.Color).set(pal.night[0]).lerp(this.tmpColor.set(pal.day[0]), daylight).lerp(this.tmpColor.set(pal.dusk[0]), dusk);
+			(u.uHorizon.value as THREE.Color).lerp(this.tmpColor.set(pal.dusk[1]), dusk * 0.7);
+		}
+		dressSky(this.sky, style);
 		(u.uCloud.value as THREE.Color).setRGB(0.04, 0.05, 0.09).lerp(this.tmpColor.setRGB(0.92, 0.93, 0.96), daylight);
 		if (this.cloudCover > 0.8) (u.uCloud.value as THREE.Color).multiplyScalar(0.55);
 		const sun = skyPath(this.hour, 6, 0.35, u.uSun.value as THREE.Vector3);
@@ -1089,7 +1104,7 @@ export class View {
 		u.uDusk.value = Math.max(0, 1 - Math.min(Math.abs(this.hour - 6.2), Math.abs(this.hour - 18.8)) / 1.6) * (this.cloudCover > 0.8 ? 0.25 : 0.85);
 		u.uCover.value += ((this.preset.clouds ? this.cloudCover : 0) - u.uCover.value) * 0.02;
 		paintSky(this.sky, {
-			plain: !!this.layer && this.layer !== 'sky' || this.worldPhase === 'bloodMoon' || this.worldPhase === 'eclipse',
+			plain: (!!style && !style.painted) || !!this.layer && this.layer !== 'sky' || this.worldPhase === 'bloodMoon' || this.worldPhase === 'eclipse',
 			ash: this.climate === 'ash',
 			frost: this.climate === 'frost',
 			strange: this.genre === 'cosmic' || this.vista?.look === 'crystal' || this.vista?.look === 'fungal',
@@ -1199,6 +1214,14 @@ export class View {
 									? 0xd8cca4
 									: 0x9cc0e0;
 			let nightSky = this.genre !== 'fantasy' ? gp.nightHex : 0x070b1c;
+			// one sky to a patch of country, changing at dawn; strange omens and buried places keep their own
+			const omen = this.worldPhase === 'bloodMoon' || this.worldPhase === 'eclipse';
+			const dawnDay = this.day - (this.hour < 5 ? 1 : 0);
+			this.skyStyle = omen || (this.layer && this.layer !== 'sky') ? null : this.skyPick !== null ? skyAt(this.skyPick) : skyFor({ ...this.skyWhere, day: dawnDay, climate: this.climate, genre: this.genre });
+			if (this.skyStyle) {
+				daySky = this.skyStyle.palette.day[1];
+				nightSky = this.skyStyle.palette.night[1];
+			}
 			if (this.worldPhase === 'bloodMoon') {
 				daySky = 0x7c2028;
 				nightSky = 0x2a060a;

@@ -525,6 +525,11 @@ Some items may extend systems listed as done earlier; check what exists before b
 - [ ] Depth for the great works: own quests, law per ward, siege battle, heights and ramps
 - [ ] Limit: a tile holds one height, so bridges are raised roads with nothing passing beneath
 
+### 85. Living Skies
+- [x] 18 palettes crossed with 33 shows (594 skies): aurora, nebula, meteors, ringed planet, birds, sky whales, vortex, black hole, comet, rainbow, cirrus, lanterns, floating islands, second sun, lightning, river of light, airships, constellations
+- [x] All animated: clouds run with the wind, painted skies churn
+- [x] One sky per patch of country per day, weighted by genre and climate; `sky` / `sky N` / `sky off` on F2
+
 ## Cross-Project Comparison: Realmforge vs. Wanderer vs. Gloamfall
 
 | System / Feature | Realmforge (World Sim) | Realmforge Wanderer (2D ASCII/WASM) | Gloamfall (3D First-Person) | Status in Gloamfall |
