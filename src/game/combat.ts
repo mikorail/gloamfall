@@ -267,7 +267,7 @@ export const combatMethods = {
 		const aug = augmentBonuses(S.limbs);
 		const lpen = limbPenalty(S.limbs, p);
 		const strBonus = Math.floor((effAttr(p, 'str') + this.buffPower('str')) / 4) + aug.dmg + S.lifeSim.murim.realm * 3;
-		let dmg = Math.max(1, Math.round((w.dmg![0] + Math.floor(Math.random() * (w.dmg![1] - w.dmg![0] + 1)) + strBonus + Math.floor(sk / 12)) * mods.dmgMod * lpen.dmgMult));
+		let dmg = Math.max(1, Math.round((w.dmg![0] + Math.floor(Math.random() * (w.dmg![1] - w.dmg![0] + 1)) + strBonus + Math.floor(sk / 12)) * mods.dmgMod * lpen.dmgMult * this.hurtArm()));
 		if (w.enchant?.bonusDmg) dmg += w.enchant.bonusDmg;
 		if ((hasTrait(p, 'undeadSlayer') || playerHasPassive(p.eq, 'undeadBane')) && MONSTERS[best.type]?.undead) dmg = Math.round(dmg * 1.45);
 		const move = moveOf(wt, dir, best.hp / best.maxHp, this.sneak && !best.chasing);
@@ -392,6 +392,7 @@ export const combatMethods = {
 		if (p.mp < cost) return ui.log(`Not enough mana (${cost} MP needed).`, 'bad');
 		p.mp -= cost;
 		this.spellCd = 0.55;
+		this.spellSurge(sp);
 		audio.sfx('cast');
 		this.grantSkill(spellSkill(sp), 2);
 
@@ -685,6 +686,7 @@ export const combatMethods = {
 		}
 		if (S.loc.kind === 'dungeon') dstate(S.loc.id).killed.push(m.key);
 		else this.markGone(m.key);
+		this.ventureKill(m.key, m.type);
 		ui.log(`${foe(m, true)} dies. (+${m.xp} xp)`, 'good');
 		const lv = gainXp(p, m.xp);
 		if (lv.length) audio.sfx('levelup');
@@ -765,6 +767,7 @@ export const combatMethods = {
 	},
 
 	die(this: Game): void {
+		if (this.cheatDeath()) return;
 		this.dead = true;
 		this.mouseDown = false;
 		ui.log('You have been slain.', 'bad');
@@ -808,6 +811,7 @@ export const combatMethods = {
 		const dmg = Math.max(1, Math.round(raw * (1 - a / (a + 25)) * blockMult * (1 - hardened(estate()))));
 		p.hp -= dmg;
 		recordPlayerDamageForRally(S.souls, dmg);
+		this.hurtExtras(dmg);
 		if (p.hp > 0 && p.hp < maxHp(p) * 0.15) {
 			const mark = scar(estate(), Math.random(), Math.floor(Math.random() * 6));
 			if (mark) ui.log(`That one will leave its mark: ${mark}.`, 'gold');

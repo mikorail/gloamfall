@@ -6,7 +6,11 @@ import { fullName } from './persona';
 import { T, type GameMap, type Interact } from './types';
 import type { NpcRole } from './npc';
 
-export type MegaKind = 'castle' | 'cave' | 'bridge' | 'forest' | 'city' | 'wall' | 'bones' | 'sky' | 'machine' | 'necropolis';
+export type MegaKind = 'castle' | 'cave' | 'bridge' | 'forest' | 'city' | 'wall' | 'bones' | 'sky' | 'machine' | 'necropolis' | Venture;
+
+/** places reached through the ventures rather than the town signpost */
+export type Venture = 'summit' | 'grotto' | 'airship' | 'starship' | 'asteroid' | 'derelict' | 'vault' | 'isle';
+export const VENTURE_PLACES: Venture[] = ['summit', 'grotto', 'airship', 'starship', 'asteroid', 'derelict', 'vault', 'isle'];
 
 export const MEGA: Record<MegaKind, { name: string; blurb: string }> = {
 	castle: { name: 'Great Castle', blurb: 'Three rings of walls, a bailey town and a keep nobody has taken by force.' },
@@ -19,6 +23,14 @@ export const MEGA: Record<MegaKind, { name: string; blurb: string }> = {
 	sky: { name: 'Chained Isles', blurb: 'Islands hung in the air and held together by iron bridges.' },
 	machine: { name: 'Buried Engine', blurb: 'A machine older than any realm, still turning under the sand.' },
 	necropolis: { name: 'Pyramid Necropolis', blurb: 'Streets of the dead, and three tombs that rise above them.' },
+	summit: { name: 'The High Peak', blurb: 'A path winding up to where the whole country lies open.' },
+	grotto: { name: 'Linked Caverns', blurb: 'Galleries that run under the hills and come up somewhere else.' },
+	airship: { name: 'The Airship', blurb: 'A deck under canvas, with nothing below but cloud.' },
+	starship: { name: 'Your Ship', blurb: 'Narrow corridors, a crew who know you, and the dark outside.' },
+	asteroid: { name: 'Asteroid Diggings', blurb: 'A tumbling rock seamed with ore. Watch your air.' },
+	derelict: { name: 'Derelict Hulk', blurb: 'A dead vessel. Something aboard did not die.' },
+	vault: { name: 'The Strongroom', blurb: 'Someone else’s money, and someone else’s guards.' },
+	isle: { name: 'Far Isle', blurb: 'A shore no road reaches.' },
 };
 
 export const DISTRICTS = ['Gate Ward', 'Guild Ward', 'Low Docks', 'High Court'] as const;
@@ -26,7 +38,7 @@ export const DISTRICTS = ['Gate Ward', 'Guild Ward', 'Low Docks', 'High Court'] 
 /** the great works within reach of a town: cities hold the Great City, keeps stand by a Great Castle */
 export function megaNear(townId: string, townKind: string): MegaKind[] {
 	const fixed: MegaKind[] = townKind === 'city' ? ['city'] : townKind === 'keep' ? ['castle'] : [];
-	const rest = (Object.keys(MEGA) as MegaKind[]).filter((k) => k !== 'city' && !fixed.includes(k));
+	const rest = (Object.keys(MEGA) as MegaKind[]).filter((k) => k !== 'city' && !fixed.includes(k) && !(VENTURE_PLACES as string[]).includes(k));
 	const rng = new RNG(hash('mega', townId));
 	while (fixed.length < 4) fixed.push(...rest.splice(rng.int(0, rest.length - 1), 1));
 	return fixed;
@@ -50,6 +62,7 @@ const TRADES: [NpcRole, string, string][] = [
 class Builder {
 	readonly t: Uint8Array;
 	readonly ceil: Float32Array;
+	readonly elev: Float32Array;
 	readonly meta = new Map<number, Interact>();
 	readonly npcs: MegaData['npcs'] = [];
 	readonly foes: MegaData['foes'] = [];
@@ -61,6 +74,7 @@ class Builder {
 	constructor(readonly w: number, readonly h: number, readonly rng: RNG, readonly key: string, fill: number) {
 		this.t = new Uint8Array(w * h).fill(fill);
 		this.ceil = new Float32Array(w * h);
+		this.elev = new Float32Array(w * h);
 	}
 
 	inside(x: number, y: number) {
@@ -397,6 +411,144 @@ const MAKE: Record<MegaKind, (key: string, rng: RNG, district: number) => Made> 
 		b.chest(26, 50, 2);
 		return { b, spawn: [60, 116] };
 	},
+	summit(key, rng) {
+		const b = new Builder(64, 96, rng, key, T.BOULDER);
+		// switchbacks climb a slope that rises gently enough to walk
+		const legs = 8;
+		let step = 0;
+		const path = (x: number, y: number) => {
+			const rise = Math.min(3, step * 0.008);
+			for (let dx = 0; dx < 3; dx++) for (let dy = 0; dy < 3; dy++) {
+				const i = (y + dy) * b.w + x + dx;
+				if (b.get(x + dx, y + dy) !== T.BOULDER) continue;
+				b.set(x + dx, y + dy, T.GRASS);
+				b.elev[i] = rise;
+			}
+		};
+		b.rect(6, 82, 52, 10, T.GRASS);
+		for (let leg = 0; leg < legs; leg++) {
+			const y = 80 - leg * 9;
+			const east = leg % 2 === 0;
+			for (let i = 0; i <= 46; i++, step++) path(east ? 8 + i : 54 - i, y);
+			if (leg < legs - 1) for (let i = 0; i <= 9; i++, step++) path(east ? 54 : 8, y - i);
+		}
+		for (let y = 6; y < 20; y++) for (let x = 20; x < 44; x++) {
+			b.set(x, y, T.GRASS);
+			b.elev[y * b.w + x] = 3;
+		}
+		for (let y = 19; y < 22; y++) for (let x = 7; x < 24; x++) if (b.get(x, y) !== T.BOULDER) b.elev[y * b.w + x] = 3;
+		b.person('villager', 'ranger', 30, 12, false, 'Hermit');
+		b.person('villager', 'villager', 14, 86, true, 'Porter');
+		b.pack(['wolf', 'harpy'], 7, 8, 30, 48, 40);
+		b.foe('frostgiant', 36, 9, 'The Old Man of the Peak');
+		b.chest(40, 8, 4);
+		return { b, spawn: [32, 87] };
+	},
+	grotto(key, rng) {
+		const b = new Builder(100, 100, rng, key, T.BOULDER);
+		const rooms: [number, number][] = [[50, 86], [50, 60], [22, 56], [78, 56], [22, 24], [78, 24], [50, 14]];
+		for (const [x, y] of rooms) b.disc(x, y, rng.int(7, 10), T.MOSS);
+		for (const [a, c] of [[0, 1], [1, 2], [1, 3], [2, 4], [3, 5], [4, 6], [5, 6]]) {
+			const [x1, y1] = rooms[a];
+			const [x2, y2] = rooms[c];
+			const n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
+			for (let i = 0; i <= n; i++) b.rect(Math.round(x1 + ((x2 - x1) * i) / n) - 1, Math.round(y1 + ((y2 - y1) * i) / n) - 1, 3, 3, T.MOSS);
+		}
+		for (const [x, y] of [rooms[2], rooms[3], rooms[4], rooms[5]]) b.giant(x + 3.5, y + 3.5, 1.4, rng.chance(0.5) ? 'crystal' : 'mushroom');
+		b.crowd(5, 40, 78, 20, 14);
+		b.pack(['spider', 'giant_bat', 'slime', 'skeleton'], 18, 10, 10, 80, 60);
+		b.foe('drake', 50, 12, 'The Sleeper Under the Hills');
+		b.chest(50, 9, 4);
+		b.chest(22, 22, 2);
+		b.gate(80, 22, 'far', 'A shaft of daylight: the other side of the hills');
+		return { b, spawn: [50, 88], theme: 'cave' };
+	},
+	airship(key, rng) {
+		const b = new Builder(40, 88, rng, key, T.SKY_VOID);
+		for (let y = 6; y < 82; y++) {
+			const half = Math.round(11 * Math.sin((Math.PI * (y - 2)) / 86)) + 2;
+			b.rect(20 - half, y, half * 2, 1, T.BRIDGE);
+		}
+		b.house(13, 16, 6, 5, false, 'inn');
+		b.house(22, 16, 6, 5);
+		b.house(11, 34, 5, 6, false, 'smith');
+		b.house(24, 34, 5, 6);
+		b.giant(20.5, 46.5, 2, 'mast');
+		b.person('ruler', 'knight', 20, 11, false, 'Captain');
+		b.crowd(14, 10, 24, 20, 52, 'villager', 'villager', 'Deckhand');
+		b.chest(20, 8, 1);
+		return { b, spawn: [20, 74] };
+	},
+	starship(key, rng) {
+		const b = new Builder(48, 80, rng, key, T.WALL);
+		b.rect(21, 6, 6, 70, T.PLAZA);
+		for (const [x, y] of [[8, 12], [28, 12], [8, 32], [28, 32], [8, 52], [28, 52]] as const) {
+			b.rect(x, y, 12, 12, T.PLAZA);
+			b.rect(x < 20 ? x + 12 : x - 1, y + 5, 1, 3, T.PLAZA);
+		}
+		b.rect(14, 2, 20, 6, T.PLAZA);
+		for (const [role, sprite, x, y, title] of [['ruler', 'knight', 24, 4, 'First Mate'], ['smith', 'merchant', 13, 17, 'Engineer'], ['alch', 'merchant', 33, 17, 'Surgeon'], ['inn', 'merchant', 13, 37, 'Cook'], ['guild', 'guard', 33, 37, 'Gunner']] as const) b.person(role, sprite, x, y, false, title);
+		b.crowd(6, 9, 52, 30, 12, 'villager', 'villager', 'Spacer');
+		b.chest(11, 62, 1);
+		return { b, spawn: [24, 70] };
+	},
+	asteroid(key, rng) {
+		const b = new Builder(80, 80, rng, key, T.SKY_VOID);
+		b.disc(40, 40, 32, T.SAND);
+		for (let n = 0; n < 120; n++) {
+			const x = rng.int(12, 68);
+			const y = rng.int(12, 62);
+			if (b.get(x, y) === T.SAND) b.set(x, y, T.BOULDER);
+		}
+		b.crowd(3, 30, 60, 20, 8, 'villager', 'villager', 'Miner');
+		b.pack(['void_horror', 'slime'], 9, 14, 12, 52, 34);
+		for (const [x, y] of [[20, 24], [58, 22], [40, 14], [16, 44], [64, 46]]) b.chest(x, y, 2);
+		return { b, spawn: [40, 66] };
+	},
+	derelict(key, rng) {
+		const b = new Builder(56, 96, rng, key, T.WALL);
+		b.rect(26, 4, 4, 88, T.PLAZA);
+		for (let y = 10; y < 78; y += 14) for (const x of [10, 34]) {
+			b.rect(x, y, 12, 10, T.PLAZA);
+			b.rect(x < 20 ? 22 : 30, y + 4, 4, 2, T.PLAZA);
+		}
+		b.pack(['void_horror', 'cyber_drone', 'wraith'], 16, 10, 4, 36, 70);
+		b.foe('void_horror', 28, 7, 'What Ate the Crew');
+		b.chest(12, 12, 4);
+		b.chest(44, 26, 3);
+		b.chest(28, 5, 5);
+		return { b, spawn: [28, 86] };
+	},
+	vault(key, rng) {
+		const b = new Builder(48, 64, rng, key, T.WALL);
+		b.rect(8, 40, 32, 18, T.PLAZA);
+		b.rect(22, 26, 4, 14, T.PLAZA);
+		b.rect(8, 22, 32, 4, T.PLAZA);
+		b.rect(8, 10, 4, 12, T.PLAZA);
+		b.rect(36, 10, 4, 12, T.PLAZA);
+		b.rect(12, 6, 24, 10, T.PLAZA);
+		for (const [x, y] of [[14, 46], [33, 46], [24, 28], [10, 16], [38, 16], [24, 23]]) b.foe('bandit', x, y);
+		b.chest(18, 8, 4);
+		b.chest(24, 7, 5);
+		b.chest(30, 8, 4);
+		return { b, spawn: [24, 54] };
+	},
+	isle(key, rng) {
+		const b = new Builder(80, 80, rng, key, T.WATER);
+		b.disc(40, 40, 26, T.SAND);
+		b.disc(40, 38, 19, T.GRASS);
+		b.rect(39, 40, 2, 30, T.BRIDGE);
+		b.quarter(26, 30, 28, 20, 4, 1);
+		for (let n = 0; n < 90; n++) {
+			const x = rng.int(22, 58);
+			const y = rng.int(20, 27);
+			if (b.get(x, y) === T.GRASS) b.set(x, y, T.TREE);
+		}
+		b.crowd(10, 24, 44, 32, 14);
+		b.pack(['boar', 'drowned'], 6, 20, 16, 40, 16);
+		b.chest(40, 20, 4);
+		return { b, spawn: [40, 66] };
+	},
 };
 
 export function genMega(kind: MegaKind, townId: string, district = 0): MegaData {
@@ -407,7 +559,7 @@ export function genMega(kind: MegaKind, townId: string, district = 0): MegaData 
 	b.rect(sx - 1, sz - 1, 3, 3, T.PATH);
 	b.gate(sx, sz + 2, 'home', 'The road back to town');
 	b.set(sx, sz + 1, T.PATH);
-	const map: GameMap = { w: b.w, h: b.h, t: b.t, ceil: b.ceil, elev: new Float32Array(b.w * b.h), kind: 'mega', theme, explored: new Uint8Array(b.w * b.h) };
+	const map: GameMap = { w: b.w, h: b.h, t: b.t, ceil: b.ceil, elev: b.elev, kind: 'mega', theme, explored: new Uint8Array(b.w * b.h) };
 	const label = kind === 'city' ? `${MEGA.city.name}: ${DISTRICTS[district]}` : MEGA[kind].name;
 	return { map, spawn: { x: sx + 0.5, z: sz + 0.5, yaw: 0 }, meta: b.meta, npcs: b.npcs, foes: b.foes, chests: b.chests, giants: b.giants, label };
 }

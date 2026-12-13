@@ -313,10 +313,10 @@ Some items may extend systems listed as done earlier; check what exists before b
 - [x] Faction questlines per realm
 - [x] Rival adventurer racing for relics
 - [x] A villain who grows if ignored
-- [ ] Companion romance, betrayal, departure
+- [x] Companion romance, betrayal, departure
 - [x] Murder mystery with alibis (witnesses clear suspects; places are invented, not yet taken from NPC routines)
-- [ ] Treasure hunts from scripture and poem riddles
-- [ ] Heists: plan, guards, escape
+- [x] Treasure hunts from scripture and poem riddles
+- [x] Heists: plan, guards, escape
 - [x] Ending screen: chronicle of your life
 
 ### 59. Living World II
@@ -363,21 +363,21 @@ Some items may extend systems listed as done earlier; check what exists before b
 - [x] Non-lethal: surrender and ransom
 
 ### 63. Exploration II
-- [ ] Draw your own maps and sell surveys
-- [ ] Climbable mountains with summit views
-- [ ] Cave systems linking dungeons
-- [ ] Sailing ships between coasts and islands
-- [ ] Boardable, walkable airship
+- [x] Draw your own maps and sell surveys
+- [x] Climbable mountains with summit views
+- [x] Cave systems linking dungeons
+- [x] Sailing ships between coasts and islands
+- [x] Boardable, walkable airship
 - [ ] Rare sky events: aurora, blood moon, sandwall
-- [ ] Photo mode
-- [ ] Landmark collection log
+- [x] Photo mode
+- [x] Landmark collection log
 
 ### 64. Animals II
-- [ ] Breeding with inherited traits
-- [ ] Fish species per water
-- [ ] Farming and livestock
-- [ ] Seasonal animal migrations
-- [ ] Legendary beasts that raid towns
+- [x] Breeding with inherited traits
+- [x] Fish species per water
+- [x] Farming and livestock
+- [x] Seasonal animal migrations
+- [x] Legendary beasts that raid towns
 
 ### 65. Feel & Presentation
 - [x] Animated sprites: walk, attack, die (moved in code: rocking gait, lunge, topple; no drawn frames)
@@ -410,52 +410,52 @@ Some items may extend systems listed as done earlier; check what exists before b
 - [ ] Desktop build (Tauri)
 
 ### 68. Magic
-- [ ] Spellmaker: mix effect, range and cost
-- [ ] Enchant gear with soul stones
-- [ ] Wild magic zones and misfires
+- [x] Spellmaker: mix effect, range and cost
+- [x] Enchant gear with soul stones
+- [x] Wild magic zones and misfires
 - [ ] Summons that stay and level up
-- [ ] Forbidden magic: law and faith react
+- [x] Forbidden magic: law and faith react
 
 ### 69. Faith
 - [x] Divine favour, miracles and curses
 - [x] Pilgrimage routes
-- [ ] Become a priest or found a sect
+- [x] Become a priest or found a sect
 
 ### 70. Curses & Transformations
-- [ ] Werebeast, vampire and lich paths, each with a cure quest
+- [x] Werebeast, vampire and lich paths, each with a cure quest
 
 ### 71. Space
-- [ ] Walkable ship interior with crew
-- [ ] Asteroid mining and derelict boarding
-- [ ] Cross-planet trade and smuggling
-- [ ] Low gravity and no-air gear
+- [x] Walkable ship interior with crew
+- [x] Asteroid mining and derelict boarding
+- [x] Cross-planet trade and smuggling
+- [x] Low gravity and no-air gear
 
 ### 72. Survival
-- [ ] Weather exposure: warm clothes and shelter
-- [ ] Water supply in deserts
-- [ ] Injuries that need a healer
+- [x] Weather exposure: warm clothes and shelter
+- [x] Water supply in deserts
+- [x] Injuries that need a healer
 
 ### 73. Social
-- [ ] Letters and couriers: replies arrive days later
-- [ ] Disguises and false identity
-- [ ] Tavern rumours that may be lies
-- [ ] Debts, loans, and bounty hunters after you
+- [x] Letters and couriers: replies arrive days later
+- [x] Disguises and false identity
+- [x] Tavern rumours that may be lies
+- [x] Debts, loans, and bounty hunters after you
 
 ### 74. World Texture
 - [ ] Interiors showing the owner's job and wealth
-- [ ] Readable gravestones from world history
-- [ ] Museum: donate relics
-- [ ] Fire spreading in towns and forests
+- [x] Readable gravestones from world history
+- [x] Museum: donate relics
+- [x] Fire spreading in towns and forests
 
 ### 75. Replay
-- [ ] Starting backgrounds: prisoner, merchant, shipwreck
-- [ ] Permadeath mode where an heir continues
-- [ ] Seeded challenge runs with a local score table
-- [ ] Import a second world and travel between them
+- [x] Starting backgrounds: prisoner, merchant, shipwreck
+- [x] Permadeath mode where an heir continues
+- [x] Seeded challenge runs with a local score table
+- [x] Import a second world and travel between them
 
 ### 76. Tools & Modding
-- [ ] In-game world editor
-- [ ] Mod folder: JSON items, monsters and quests
+- [x] In-game world editor
+- [x] Mod folder: JSON items, monsters and quests
 - [x] Debug console: teleport and spawn for faster testing
 
 ### 77. Reach
@@ -507,7 +507,7 @@ Some items may extend systems listed as done earlier; check what exists before b
 - [x] Perk points: +1 per level, +1 per first boss of a name
 - [x] Unused code removed (nemesis adaptation, companion arcs, spell-weaving, siege state, old whole-monster drawing)
 - [x] Shops could be bought from and sold back to at a profit by a good haggler
-- [ ] Companion arcs and a returning nemesis, if wanted, belong with story (58)
+- [x] Companion arcs and a returning nemesis, if wanted, belong with story (58)
 - [ ] Weapon arts: saved in progression, no way to use them
 
 **Suggested order:** (1) stability: hand-play, git, balance, audit (56, 67) · (2) animated and directional sprites, time-sliced building · (3) remaining export data (57) · (4) choice quests, generated main quest, rival (58) · (5) businesses, founding a village, joining armies (59, 60).
@@ -529,6 +529,12 @@ Some items may extend systems listed as done earlier; check what exists before b
 - [x] 18 palettes crossed with 33 shows (594 skies): aurora, nebula, meteors, ringed planet, birds, sky whales, vortex, black hole, comet, rainbow, cirrus, lanterns, floating islands, second sun, lightning, river of light, airships, constellations
 - [x] All animated: clouds run with the wind, painted skies churn
 - [x] One sky per patch of country per day, weighted by genre and climate; `sky` / `sky N` / `sky off` on F2
+
+### 86. Ventures (Wave 18)
+- [x] One panel (`'` key) for the sections ticked above; rules in `src/ventures/`, hooks in `game/ventures.ts`
+- [ ] Still open: rare sandwall event, interiors showing the owner's wealth, summons that stay and level up
+- [ ] Shallow: sailing and airship are visited places rather than piloted craft; heist guards do not patrol; treasure verses are built from place facts, not scripture text
+- [ ] Not hand-played or balanced
 
 ## Cross-Project Comparison: Realmforge vs. Wanderer vs. Gloamfall
 

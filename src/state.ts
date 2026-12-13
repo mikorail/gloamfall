@@ -104,6 +104,7 @@ export interface GameState {
 	/** land bought in the open country */
 	outposts?: Outpost[];
 	estate?: Estate;
+	ventures?: import('./ventures/state').Ventures;
 	/** hoards in the great works already emptied */
 	looted?: string[];
 	/** night market goods already bought, by town and day */
@@ -205,6 +206,7 @@ export function resetState(p: Player, customWorld?: OverworldData) {
 	S.heard = [];
 	S.outposts = [];
 	S.estate = undefined;
+	S.ventures = undefined;
 	S.looted = undefined;
 	S.nightSold = undefined;
 	S.banished = {};
@@ -384,7 +386,7 @@ export async function load(): Promise<boolean> {
 		const d = await readSave();
 		if (!d) return false;
 		// fields a save does not carry must not linger from the game being left
-		for (const k of ['pins', 'tracked', 'heard', 'hasBoat', 'outposts', 'mount', 'times', 'banished', 'passes', 'phrases', 'attended', 'offences', 'lastRealm', 'lastVisited', 'lastCrime', 'slain', 'tutorial', 'tales', 'saga', 'favour', 'sparedDay', 'estate', 'nightSold', 'looted'] as const) delete S[k];
+		for (const k of ['pins', 'tracked', 'heard', 'hasBoat', 'outposts', 'mount', 'times', 'banished', 'passes', 'phrases', 'attended', 'offences', 'lastRealm', 'lastVisited', 'lastCrime', 'slain', 'tutorial', 'tales', 'saga', 'favour', 'sparedDay', 'estate', 'nightSold', 'looted', 'ventures'] as const) delete S[k];
 		Object.assign(S, d);
 		S.universe = d.universe;
 		S.roadDone = d.roadDone ?? [];

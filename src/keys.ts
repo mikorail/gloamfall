@@ -5,7 +5,7 @@ export const ACTIONS: [string, string][] = [
 	['KeyW', 'Forward'], ['KeyS', 'Back'], ['KeyA', 'Left'], ['KeyD', 'Right'], ['Space', 'Jump / climb'], ['ShiftLeft', 'Run'], ['KeyC', 'Sneak'],
 	['KeyE', 'Use'], ['KeyQ', 'Block'], ['KeyR', 'Shoot'], ['KeyF', 'Cast'], ['Digit1', 'Healing potion'], ['Digit2', 'Mana potion'],
 	['KeyV', 'Cook'], ['KeyG', 'Forage'], ['KeyB', 'Tame'], ['KeyI', 'Inventory'], ['KeyJ', 'Journal'], ['KeyK', 'Spells'], ['KeyP', 'Party'],
-	['KeyO', 'Province map'], ['KeyM', 'Local map'], ['KeyH', 'Hub'], ['Period', 'Ride beast'], ['Comma', 'Boat'], ['Semicolon', 'Claim land'],
+	['KeyO', 'Province map'], ['KeyM', 'Local map'], ['KeyH', 'Hub'], ['Quote', 'Ventures'], ['Digit0', 'Photo'], ['Period', 'Ride beast'], ['Comma', 'Boat'], ['Semicolon', 'Claim land'],
 	['Equal', 'Minimap closer'], ['Minus', 'Minimap wider'],
 ];
 

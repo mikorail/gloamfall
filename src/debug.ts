@@ -1,3 +1,4 @@
+import { venturesTabs } from './screens/ventures';
 import { SKY_COUNT, skyAt } from './skies';
 import { MEGA, type MegaKind } from './mega';
 // F2: a debug console for jumping about and spawning things, and a smoke test that visits everything.
@@ -97,6 +98,7 @@ export function debugRun(game: Game, line: string): string[] {
 			game.spawnMonster({ i, kind: 'monster', type: a, level: p.lvl, x: Math.floor(fx + (i % 5) - 2), y: Math.floor(fz - Math.floor(i / 5)) }, `debug:${Date.now()}:${i}`, theme);
 		return [`${count} ${a}`];
 	}
+	if (cmd === 'edit') return [game.editTile(a)];
 	if (cmd === 'sky') {
 		// `sky` steps to the next, `sky 40` jumps, `sky off` returns to the day's own
 		game.view.skyPick = a === 'off' ? null : a && Number.isFinite(num) ? num : (game.view.skyPick ?? -1) + 1;
@@ -177,6 +179,7 @@ export async function smokeTest(game: Game, note: (line: string) => void = () =>
 		for (const type of INSIDES) await run(`inside ${type}`, () => game.loadInterior(type));
 		for (const kind of Object.keys(MEGA) as MegaKind[]) await run(`great work ${kind}`, () => game.loadMega(kind));
 		await run('great works signpost', () => game.chooseMega());
+		for (const [name, open] of venturesTabs(game)) await run(name, open);
 		const themes = new Map(S.world.dungeons.map((d) => [d.theme, d]));
 		for (const [theme, d] of themes) await run(`dungeon ${theme}`, () => game.loadDungeon(d.id, 0, 'top'));
 		for (const sp of SPECIAL) {

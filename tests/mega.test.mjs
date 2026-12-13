@@ -31,7 +31,11 @@ test('every great work can be walked: doors, gates, people, foes and hoards', ()
 			const { w } = d.map;
 			const { seen, near } = reach(d);
 			const at = (x, z) => Math.floor(z) * w + Math.floor(x);
-			assert.ok(d.meta.size > 3, `${kind} has doors`);
+			assert.ok(d.meta.size > (m.VENTURE_PLACES.includes(kind) ? 0 : 3), `${kind} has doors`);
+			for (let i = 0; i < d.map.t.length; i++) {
+				if (!seen[i]) continue;
+				for (const n of [i - 1, i + 1, i - w, i + w]) if (seen[n]) assert.ok(Math.abs(d.map.elev[i] - d.map.elev[n]) <= 0.5, `${kind}: a step too steep at ${i % w},${Math.floor(i / w)}`);
+			}
 			for (const [i, meta] of d.meta) assert.ok(near(i), `${kind} ${district}: ${meta.label} at ${i % w},${Math.floor(i / w)} cannot be reached`);
 			const stuck = d.npcs.filter((n) => !seen[at(n.x, n.z)]);
 			assert.ok(stuck.length <= d.npcs.length * 0.08, `${kind} ${district}: ${stuck.length}/${d.npcs.length} people cut off`);

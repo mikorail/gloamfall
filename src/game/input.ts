@@ -1,3 +1,4 @@
+import { venturesScreen } from '../screens/ventures';
 import { translate } from '../keys';
 import { audio, prefs } from '../audio';
 import { inferSwingDir } from '../combat';
@@ -31,6 +32,7 @@ export const inputMethods = {
 	// ---------- input ----------
 	bind(this: Game): void {
 		window.addEventListener('keydown', (e) => {
+			if (e.code === 'Escape' && this.photoMode) this.endPhoto();
 			audio.init();
 			if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
 			if (e.code === 'F2') {
@@ -221,6 +223,13 @@ export const inputMethods = {
 				case 'KeyP':
 					this.keys.clear();
 					companionsScreen();
+					break;
+				case 'Quote':
+					this.keys.clear();
+					venturesScreen(this);
+					break;
+				case 'Digit0':
+					this.photo();
 					break;
 				case 'KeyH':
 					this.keys.clear();

@@ -124,6 +124,8 @@ input[type=text]{width:100%}
 #panel .box.theme-twilight{--panel:#140a10;--ink:#e8d4d8;--dim:#9c7078;--edge:#6a2430;--gold:#e05060;--cell:#221018;border-width:3px;border-style:double}
 #panel .box.theme-cosmic{--panel:#0e0a22;--ink:#e4dcff;--dim:#8c80c0;--edge:#6a52b8;--gold:#c8a0ff;--cell:#1a1438;--round:10px;background:radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 15%,#fff,transparent),radial-gradient(1px 1px at 85% 70%,#cbf,transparent),radial-gradient(1px 1px at 40% 85%,#fff,transparent),#0e0a22}
 #panel .box.sheet{color:var(--ink)}
+	body.photo #hud, body.photo #mini, body.photo #stats, body.photo #log, body.photo #cross, body.photo #loc, body.photo #floats, body.photo #prompt, body.photo #keys { display: none !important; }
+	#phototip { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none; z-index: 20; }
 </style>
 </head>
 <body>

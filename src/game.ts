@@ -68,6 +68,7 @@ import { socialMethods } from './game/social';
 import { companionsMethods } from './game/companions';
 import { combatMethods } from './game/combat';
 import { streamingMethods } from './game/streaming';
+import { venturesMethods } from './game/ventures';
 import { monstersMethods } from './game/monsters';
 import { interactionMethods } from './game/interaction';
 import { inputMethods } from './game/input';
@@ -101,6 +102,15 @@ export class Game {
 	buffs: ActiveBuff[] = [];
 	inside: InteriorType | null = null;
 	insideKey = '';
+	/** ventures: cold and air clocks, what is burning, photo mode and installed mods */
+	lastExposure = 0;
+	harmT = 0;
+	airT = 0;
+	fires = new Map<number, number>();
+	fireT = 0;
+	fireSeen = false;
+	photoMode = false;
+	mods: import('./ventures/mods').Mod[] = [];
 	/** the great work being walked, and where to come back to on leaving a house in it */
 	mega: { kind: MegaKind; district: number; label: string } | null = null;
 	megaBack: { kind: MegaKind; district: number; x: number; z: number } | null = null;
@@ -151,6 +161,7 @@ export class Game {
 	lastPlace = '';
 
 	constructor() {
+		queueMicrotask(() => this.loadMods());
 		this.canvas = document.getElementById('c') as HTMLCanvasElement;
 		this.wxCanvas = document.getElementById('wx') as HTMLCanvasElement;
 		this.wxCanvas.width = window.innerWidth;
@@ -391,6 +402,8 @@ export class Game {
 	townMemo = new Map<string, { x: number; z: number; hx: number; hz: number; tx: number; tz: number; wait: number; at: number }>();
 
 	clearEntities(sameCountry = false) {
+		this.fires?.clear();
+		this.fireSeen = false;
 		if (this.map?.kind === 'town') {
 			const at = S.day * 1440 + S.clock;
 			for (const { id, x, z, hx, hz, tx, tz, wait } of this.npcs) this.townMemo.set(id, { x, z, hx, hz, tx, tz, wait, at });
@@ -598,6 +611,7 @@ export class Game {
 
 	update(dt: number) {
 		const p = S.player;
+		this.venturesFrame(dt);
 		this.atkCd -= dt;
 		this.spellCd -= dt;
 		if (this.mouseDown) this.attack(this.lastSwingDir);
@@ -657,7 +671,7 @@ export class Game {
 			const lpen = limbPenalty(S.limbs, p);
 			const aug = augmentBonuses(S.limbs);
 			const wxMult = this.map.kind === 'town' || this.map.kind === 'wilderness' ? this.curWeather.speedMult : 1;
-			const sp = ((running ? 4.5 : this.sneak ? 1.7 : 2.9) + athBonus) * terrainMult * encMult * horseBoost * lpen.speedMult * (1 + aug.speed) * wxMult;
+			const sp = ((running ? 4.5 : this.sneak ? 1.7 : 2.9) + athBonus) * this.hurtLeg() * terrainMult * encMult * horseBoost * lpen.speedMult * (1 + aug.speed) * wxMult;
 			const s = Math.sin(this.yaw);
 			const c = Math.cos(this.yaw);
 			const dx = (c * ix + s * iz) * sp * dt;
@@ -917,10 +931,11 @@ type Social = typeof socialMethods;
 type Companions = typeof companionsMethods;
 type Combat = typeof combatMethods;
 type Streaming = typeof streamingMethods;
+type Ventures = typeof venturesMethods;
 type Monsters = typeof monstersMethods;
 type Interaction = typeof interactionMethods;
 type Input = typeof inputMethods;
 type Hubs = typeof hubsMethods;
 type Automap = typeof automapMethods;
-export interface Game extends Presence, Skirmish, Guidance, Delving, Boating, Homestead, Beastlife, Warfront, Tracks, Rites, Areas, Townlife, Wilds, Social, Companions, Combat, Monsters, Interaction, Input, Hubs, Automap, Streaming {}
-Object.assign(Game.prototype, presenceMethods, skirmishMethods, guidanceMethods, delvingMethods, boatingMethods, homesteadMethods, beastlifeMethods, warfrontMethods, tracksMethods, ritesMethods, areasMethods, townlifeMethods, wildsMethods, socialMethods, companionsMethods, combatMethods, monstersMethods, interactionMethods, inputMethods, hubsMethods, automapMethods, streamingMethods);
+export interface Game extends Presence, Skirmish, Guidance, Delving, Boating, Homestead, Beastlife, Warfront, Tracks, Rites, Areas, Townlife, Wilds, Social, Companions, Combat, Monsters, Interaction, Input, Hubs, Automap, Streaming, Ventures {}
+Object.assign(Game.prototype, presenceMethods, skirmishMethods, guidanceMethods, delvingMethods, boatingMethods, homesteadMethods, beastlifeMethods, warfrontMethods, tracksMethods, ritesMethods, areasMethods, townlifeMethods, wildsMethods, socialMethods, companionsMethods, combatMethods, monstersMethods, interactionMethods, inputMethods, hubsMethods, automapMethods, streamingMethods, venturesMethods);

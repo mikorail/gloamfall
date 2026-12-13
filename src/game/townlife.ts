@@ -58,6 +58,7 @@ export const townlifeMethods = {
 		this.map = this.town.map;
 		this.meta = this.town.meta;
 		this.placeSignpost();
+		this.applyEdits();
 		const folkHere = S.world.cultures.find((c) => c.id === set.cultureId);
 		hangSigns(this.meta, folkHere);
 		this.map.explored.fill(1);
@@ -404,7 +405,22 @@ export const townlifeMethods = {
 		this.keys.clear();
 		if (m.type === 'mega') {
 			if (m.id === 'choose') return this.chooseMega();
-			if (m.id === 'home') return this.loadTown();
+			if (m.id === 'home') {
+				this.endHeist();
+				return this.loadTown();
+			}
+			if (m.id === 'far') {
+				// out of the far side of the hills, into another town's country
+				const here = this.curSettlement();
+				const there = S.world.settlements.filter((s) => s.id !== here.id && !s.layer).sort((a, b) => Math.hypot(a.x - here.x, a.y - here.y) - Math.hypot(b.x - here.x, b.y - here.y))[0];
+				if (there) {
+					S.settlementId = there.id;
+					S.loc = { kind: 'town', settlementId: there.id };
+					advanceClock(180);
+					ui.log(`Daylight. You have come up near ${there.name}.`, 'good');
+				}
+				return this.loadTown();
+			}
 			const [kind, district] = m.id!.split(':');
 			this.loadMega(kind as MegaKind, Number(district));
 			return;
