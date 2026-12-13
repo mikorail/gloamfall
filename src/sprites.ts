@@ -1,3 +1,4 @@
+import { headBox } from './feel';
 import { hash } from './rng';
 import { folkTex } from './folk';
 import { formTex, woundTex } from './monsterforms';
@@ -1092,6 +1093,46 @@ export function artPreview(file: string, livery: number, marks: string | undefin
 		use(c, plain);
 	});
 }
+
+/** a townsperson seen from behind: the face painted over with what crowns the head */
+export function backView(front: THREE.Texture): THREE.Texture {
+	const src = front.image as HTMLCanvasElement;
+	const made = backs.get(front.uuid);
+	if (made && made.version === front.version) return made.tex;
+	made?.tex.dispose();
+	const c = document.createElement('canvas');
+	c.width = src.width;
+	c.height = src.height;
+	const g = c.getContext('2d', { willReadFrequently: true })!;
+	g.drawImage(src, 0, 0);
+	const img = g.getImageData(0, 0, c.width, c.height);
+	const alpha = new Uint8Array(c.width * c.height);
+	for (let i = 0; i < alpha.length; i++) alpha[i] = img.data[i * 4 + 3];
+	const head = headBox(alpha, c.width, c.height);
+	let top = 0;
+	while (top < c.height - 1 && !alpha.subarray(top * c.width, (top + 1) * c.width).some((a) => a > 40)) top++;
+	const hairRows = Math.max(2, Math.round(head.size * 0.3));
+	for (let x = 0; x < c.width; x++) {
+		// each column takes its own hair or hat colour down over the face
+		let hair = -1;
+		for (let y = top; y < top + hairRows && hair < 0; y++) if (alpha[y * c.width + x] > 40) hair = (y * c.width + x) * 4;
+		if (hair < 0 || Math.abs(x - (head.x + head.size / 2)) > head.size * 0.36) continue;
+		for (let y = top + hairRows; y < top + head.size * 0.72; y++) {
+			const o = (y * c.width + x) * 4;
+			if (img.data[o + 3] < 40) continue;
+			const shade = (x + y) % 3 ? 0.92 : 0.8;
+			for (let k = 0; k < 3; k++) img.data[o + k] = img.data[hair + k] * shade;
+		}
+	}
+	g.putImageData(img, 0, 0);
+	const tex = new THREE.CanvasTexture(c);
+	tex.magFilter = front.magFilter;
+	tex.minFilter = front.minFilter;
+	tex.colorSpace = THREE.SRGBColorSpace;
+	backs.set(front.uuid, { tex, version: front.version });
+	return tex;
+}
+const backs = new Map<string, { tex: THREE.CanvasTexture; version: number }>();
 
 export const FILE_SPRITES = () => Object.keys(FILE_SPRITE_MAP);
 export const SPRITE_MASTER_URLS = () => Object.values(NB_SPR_MASTERS).flat();

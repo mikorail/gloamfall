@@ -93,6 +93,7 @@ export const ui = {
 		e.style.opacity = '1';
 		setTimeout(() => (e.style.opacity = '0'), 120);
 	},
+	onSwing: null as ((stroke: 'slash' | 'stab' | 'chop' | 'thrust') => void) | null,
 	swing(wtype?: string, dir?: SwingDir) {
 		const w = $('weapon');
 		w.classList.remove('swing-slash', 'swing-stab', 'swing-chop', 'swing-thrust');
@@ -112,6 +113,7 @@ export const ui = {
 									? 'swing-thrust'
 									: 'swing-slash';
 		w.classList.add(cls);
+		this.onSwing?.(cls.slice(6) as 'slash' | 'stab' | 'chop' | 'thrust');
 	},
 	showHud(on: boolean) {
 		$('hud').style.display = on ? 'block' : 'none';

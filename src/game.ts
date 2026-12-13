@@ -161,6 +161,7 @@ export class Game {
 	lastPlace = '';
 
 	constructor() {
+		ui.onSwing = (stroke) => this.view.hands.swing(stroke);
 		queueMicrotask(() => this.loadMods());
 		this.canvas = document.getElementById('c') as HTMLCanvasElement;
 		this.wxCanvas = document.getElementById('wx') as HTMLCanvasElement;
@@ -598,6 +599,7 @@ export class Game {
 		this.t += dt;
 		if (this.mode === 'title') {
 			this.yaw += dt * 0.12;
+			this.view.handsState = null;
 			this.view.render(this.px, this.py, this.pz, this.yaw, 0, 0, this.t);
 			this.perf.tick(spent, this.view.renderer);
 			return;
@@ -605,6 +607,8 @@ export class Game {
 		if (!ui.open && !this.dead) this.update(dt);
 		else if (ui.open) this.padInPanel();
 		const bob = this.moving && this.grounded && !prefs.reducedMotion ? Math.sin(this.bobT) * 0.014 : 0;
+		this.view.handsState = this.dead || this.photoMode || this.aboard ? null : { moving: this.moving ? 1 : 0, blocking: this.blocking };
+		document.body.classList.toggle('vm3d', prefs.hands3d);
 		this.view.render(this.px, this.py, this.pz, this.yaw, this.pitch, bob, this.t);
 		this.perf.tick(spent, this.view.renderer);
 	};

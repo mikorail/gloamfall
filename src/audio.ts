@@ -14,6 +14,8 @@ export const prefs = {
 	quality: 'high' as 'low' | 'medium' | 'high',
 	/** one coarse, retro grain over all art and the 3D view */
 	pixelArt: true,
+	/** modelled hands and weapon instead of the flat picture */
+	hands3d: true,
 };
 try {
 	Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || '{}'));

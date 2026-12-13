@@ -381,10 +381,10 @@ Some items may extend systems listed as done earlier; check what exists before b
 
 ### 65. Feel & Presentation
 - [x] Animated sprites: walk, attack, die (moved in code: rocking gait, lunge, topple; no drawn frames)
-- [ ] Directional sprites: front, side, back (needs art sheets)
+- [x] Directional sprites: front, side, back (approximated in code: face painted over for back, narrowed for side; real art sheets would be better)
 - [x] Shadows (blob)
 - [x] Footsteps by surface, indoor echo
-- [ ] 3D weapon and hand models
+- [x] 3D weapon and hand models
 - [x] Water movement and reflections (done earlier, `water.ts`)
 - [x] Particles: smoke, leaves, sparks (and embers)
 - [x] Dialogue portraits (cut from each speaker's own drawing)

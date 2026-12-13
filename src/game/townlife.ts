@@ -1,3 +1,4 @@
+import { backView } from '../sprites';
 import type { MegaKind } from '../mega';
 import { townName } from '../npc';
 import { crier } from '../gazette';
@@ -358,12 +359,20 @@ export const townlifeMethods = {
 			// someone right in the player's face turns see-through
 			n.sprite.material.opacity = Math.max(0.12, Math.min(1, (d - 0.55) / 0.9));
 			const moved = !!n.last && Math.hypot(n.x - n.last.x, n.z - n.last.z) > dt * 0.2;
+			const hx = n.last ? n.x - n.last.x : 0;
+			const hz = n.last ? n.z - n.last.z : 0;
 			(n.last ??= { x: 0, z: 0 }).x = n.x;
 			n.last.z = n.z;
 			n.phase = (n.phase ?? n.size * 40) + dt * 6;
 			const pose = prefs.reducedMotion ? STILL : gait(n.phase, moved);
 			n.sprite.material.rotation = pose.rot;
-			n.sprite.scale.set(n.size * pose.sx, n.size * pose.sy, 1);
+			// walking away shows their back, walking across shows them narrower
+			const away = moved && d > 0.01 ? (hx * -dx + hz * -dz) / (Math.hypot(hx, hz) * d || 1) : -1;
+			n.front ??= n.sprite.material.map!;
+			const turned = away > 0.45 ? backView(n.front) : n.front;
+			if (n.sprite.material.map !== turned) n.sprite.material.map = turned;
+			const narrow = Math.abs(away) <= 0.45 ? 0.82 : 1;
+			n.sprite.scale.set(n.size * pose.sx * narrow, n.size * pose.sy, 1);
 			n.sprite.position.set(n.x, ey + n.size / 2 + pose.dy * n.size, n.z);
 			n.sprite.material.color.setScalar(this.shade(d));
 		}

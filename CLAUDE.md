@@ -85,6 +85,7 @@ Daggerfall-inspired first-person RPG. Standalone TypeScript + Three.js + Vite 7 
 - Great works: `mega.ts` (`MEGA`, `genMega` builds castle, cave, bridge, forest, city wards, wall, bones, sky, machine, necropolis; `megaNear`) · `Game.loadMega`/`chooseMega` (map kind `mega`, `S.looted`, kills via `markGone`) · town signpost `placeSignpost`; a new one must pass `tests/mega.test.mjs` reachability.
 - Living skies: `skies.ts` (pure: `PALETTES_SKY` × `SHOWS`, `skyFor` by world, patch and day; `FX` order = `uFx` slots) · `sky.ts` `living()` draws each effect, `dressSky` sets it. A new effect needs `FX`, the `uFx` array size, a `living()` block and a `SHOWS` entry. No backticks inside shader comments.
 - Ventures (`'` key, `screens/ventures.ts`; photo `0`): pure rules in `ventures/` (`story`, `survival`, `husbandry`, `arcana`, `replay`, `mods`), state `S.ventures` via `vx()`, hooks in `game/ventures.ts` (`venturesFrame`/`venturesDay`, injuries, `cheatDeath`, fire, heist, editor `edits`). Extra walkable places are `VENTURE_PLACES` in `mega.ts` (summit uses `elev`). Mods: `docs/MODS.md`.
+- `viewmodel.ts` draws 3D hands and weapon as a second render pass (`View.handsState`, `prefs.hands3d`; `#weapon` hidden by `body.vm3d`). Townsfolk walking away use `backView()` (sprites.ts) painted from their front.
 
 ## Rules
 - Dungeon floors regenerate from seed on every entry; never store generated maps, only overlay state (`killed`, `opened`, `unlocked`, `secrets`, `traps`). New entities must append to `ents` after existing rng draws so saved indices never shift.

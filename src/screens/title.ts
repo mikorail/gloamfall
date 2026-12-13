@@ -260,6 +260,7 @@ export function pauseMenu() {
 			chk('Invert Y-Axis', prefs.invertY, (v) => { prefs.invertY = v; savePrefs(); }),
 			chk('Reduced Motion (No Head Bob)', prefs.reducedMotion, (v) => { prefs.reducedMotion = v; savePrefs(); }),
 			chk('Pixel Art Look (art changes after a reload)', prefs.pixelArt, (v) => { prefs.pixelArt = v; savePrefs(); hooks.applyPrefs(); }),
+			chk('3D Hands and Weapon', prefs.hands3d, (v) => { prefs.hands3d = v; savePrefs(); }),
 			chk('High Contrast UI', prefs.highContrast, (v) => { prefs.highContrast = v; savePrefs(); ui.applyA11y(); }),
 			chk('Large HUD Text', prefs.largeText, (v) => { prefs.largeText = v; savePrefs(); ui.applyA11y(); }),
 			h('div', { class: 'attr' }, h('span', null, 'Graphics'), ...(['low', 'medium', 'high'] as const).map((q) => btn(q, () => { prefs.quality = q; savePrefs(); hooks.applyPrefs(); ui.rerender(render); }, false, prefs.quality === q ? 'sel' : ''))),

@@ -1,3 +1,5 @@
+import { ViewModel } from './viewmodel';
+import { prefs } from './audio';
 import { Fx3d } from './fx3d';
 import { Atlas } from './atlas';
 import { QUALITY, type Quality } from './quality';
@@ -34,6 +36,9 @@ export class View {
 	renderer: THREE.WebGLRenderer;
 	scene = new THREE.Scene();
 	camera: THREE.PerspectiveCamera;
+	readonly hands = new ViewModel();
+	/** set by the game each frame; null when no hands should show */
+	handsState: { moving: number; blocking: boolean } | null = null;
 	torch = new THREE.PointLight(0xffa860, 7, 18, 2);
 	ambient = new THREE.AmbientLight(0xffffff, 0.5);
 	sun = new THREE.DirectionalLight(0xfff2d0, 0);
@@ -1284,5 +1289,6 @@ export class View {
 		if (this.frames++ % 2 === 0) this.atlas.sync();
 		if (this.isTown && this.sky.visible && this.rayK > 0) this.rays.render(this.renderer, this.scene, this.camera, this.sky.material.uniforms.uSun.value, this.rayCol, this.rayK);
 		else this.renderer.render(this.scene, this.camera);
+		if (this.handsState && prefs.hands3d) this.hands.render(this.renderer, this.camera.aspect, t, this.handsState.moving, this.isTown ? Math.max(0.25, this.daylight) : 0.6, this.handsState.blocking);
 	}
 }
